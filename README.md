@@ -9,6 +9,10 @@
 ![RAG](https://img.shields.io/badge/RAG-Retrieval%20Augmented%20Generation-6C63FF?style=for-the-badge)
 ![Google Drive](https://img.shields.io/badge/Google%20Drive-Persistence-4285F4?style=for-the-badge&logo=googledrive&logoColor=white)
 
+## English overview
+
+A retrieval-augmented generation assistant for building a searchable document collection. It uses embeddings, FAISS, and Google Gemini to support semantic retrieval and contextual questions and answers.
+
 ---
 
 ## 💼 Sobre o Projeto
