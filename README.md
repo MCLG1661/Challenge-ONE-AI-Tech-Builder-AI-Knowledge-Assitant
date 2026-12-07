@@ -2,12 +2,12 @@
 
 > **RAG-based AI assistant for semantic document search, contextual Q&A and persistent knowledge management using FAISS, embeddings and Google Gemini.**
 
-![Python](https://img.shields.io/badge/Python-3.9+-blue?style=for-the-badge&logo=python&logoColor=white)
-![Gemini](https://img.shields.io/badge/Google%20Gemini-Flash-8E75B2?style=for-the-badge&logo=google&logoColor=white)
-![Gradio](https://img.shields.io/badge/Gradio-Interface-FF7C00?style=for-the-badge&logo=gradio&logoColor=white)
-![FAISS](https://img.shields.io/badge/FAISS-Vector%20Search-0052CC?style=for-the-badge)
-![RAG](https://img.shields.io/badge/RAG-Retrieval%20Augmented%20Generation-6C63FF?style=for-the-badge)
-![Google Drive](https://img.shields.io/badge/Google%20Drive-Persistence-4285F4?style=for-the-badge&logo=googledrive&logoColor=white)
+![Python](docs/badges/badge-8177cdea42504dfba416.svg)
+![Gemini](docs/badges/badge-fb89b90403fdb7b4976c.svg)
+![Gradio](docs/badges/badge-20887e7f453460ee612d.svg)
+![FAISS](docs/badges/badge-4863e517ba0a8a2e97f3.svg)
+![RAG](docs/badges/badge-094906f85b7e5d00532b.svg)
+![Google Drive](docs/badges/badge-a0031782e37c0cc6e1b2.svg)
 
 ## English Overview
 
