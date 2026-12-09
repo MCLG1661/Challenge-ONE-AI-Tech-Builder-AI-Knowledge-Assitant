@@ -1,14 +1,18 @@
-# Replace hostname and provision DNS before use.
-# Generate a password hash using caddy hash-password interactively.
+# Example only: provision DNS, client CA and client certificates before use.
 pki.example.invalid {
-    basic_auth {
-        pilot {$PKI_GATEWAY_PASSWORD_HASH}
+    tls {
+        client_auth {
+            mode require_and_verify
+            trust_pool file {
+                pem_file /etc/caddy/pki-client-ca.pem
+            }
+        }
     }
     request_body {
         max_size 256KB
     }
     reverse_proxy 127.0.0.1:8765
 }
-# External gateway rate limiting and TLS acceptance still required.
-# Basic authentication uses Authorization header: use a separate gateway
-# mechanism that preserves the application's Bearer header before deployment.
+# mTLS preserves application Authorization: Bearer headers.
+# Validate Caddy version/config, certificate lifecycle and gateway rate limits
+# before exposing any remote endpoint.
