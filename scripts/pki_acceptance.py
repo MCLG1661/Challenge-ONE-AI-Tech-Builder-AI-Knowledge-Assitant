@@ -1,22 +1,32 @@
 """Run synthetic acceptance without putting secrets in command history."""
 import getpass
 import os
-import re
 from prime_knowledge.provider_acceptance import main
 
 if __name__ == "__main__":
     if not os.environ.get("GEMINI_API_KEY"):
-        os.environ["GEMINI_API_KEY"] = getpass.getpass("Gemini API key (hidden): ")
+        import tkinter as tk
+        from tkinter import simpledialog
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            os.environ["GEMINI_API_KEY"] = simpledialog.askstring(
+                "Prime Knowledge Intelligence", "Cole a chave Gemini:", show="*", parent=root) or ""
+        finally:
+            root.destroy()
     key = os.environ["GEMINI_API_KEY"].strip()
-    if not re.fullmatch(r"[A-Za-z0-9_-]{20,256}", key):
-        raise SystemExit("Invalid API key format. Copy the actual key from Google AI Studio.")
+    if not key:
+        raise SystemExit("API key not provided")
     os.environ["GEMINI_API_KEY"] = key
     if not os.environ.get("PKI_GEMINI_MODEL"):
         from google import genai
         client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-        models = [m.name for m in client.models.list()
-                  if m.name and "gemini" in m.name.lower()
-                  and "generateContent" in (m.supported_actions or [])]
+        try:
+            models = [m.name for m in client.models.list()
+                      if m.name and "gemini" in m.name.lower()
+                      and "generateContent" in (m.supported_actions or [])]
+        except Exception as exc:
+            raise SystemExit(f"Gemini model listing failed: {type(exc).__name__}; HTTP status: {getattr(exc, 'code', 'unavailable')}") from None
         if not models:
             raise SystemExit("No Gemini generation models listed")
         for i, name in enumerate(models, 1):
