@@ -29,3 +29,6 @@ Portable orchestration added (2e357f4), five RAG unit tests (1dd47a6), injectabl
 PKI-003 CI verified: run 48309926245, job 148324068045, eight tests passed in 0.071s. Added SQLite document store (3a6b873), four store tests (2c1c63f), combined retrieval service (10759f5), two integration tests with fake providers (af415a3). Document versions are keyed by project/name/content digest; repeated historical content is deduplicated, not reactivated. Current snapshots use latest inserted version. No pickle or legacy migration. Project filtering is not authorization. Ranking currently scans all project chunks; production scale and real providers pending. New CI evidence pending. No merge/deploy.
 
 PKI-004 validation: push run 48311648564 at 9cdd19a completed successfully; logs show 14 tests passed in 0.055s, including concurrent deduplication and combined retrieval with fake providers. Real provider and legacy runtime acceptance remain pending.
+
+## PKI-005
+Added authorization facade (de79a4f), five tests (f3f2f26), security model (e7a4bbd). Reader/editor/owner roles, administrative bootstrap, grant/revoke and authorization audit. Authentication still required; actor must be trusted. Audit is not tamper-proof and records authorization, not completion. In-flight revocation limitation documented. CI pending. No merge/deploy.
