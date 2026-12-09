@@ -65,3 +65,12 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call("/documents",{"project":"A","name":"x","chunks":"bad"},self.token)[0],400)
         self.assertEqual(self.call("/ask",{"project":"A","question":"x"*600},self.token)[0],413)
         self.assertEqual(self.docs.snapshot("A"),[])
+
+    def test_native_upload(self):
+        import base64
+        data={"project":"A","name":"manual.txt","file":base64.b64encode(b"policy").decode()}
+        self.assertEqual(self.call("/upload",data,self.other)[0],403)
+        self.assertEqual(self.docs.snapshot("A"),[])
+        self.assertEqual(self.call("/upload",data,self.token)[0],200)
+        self.assertEqual(self.docs.snapshot("A")[0]["text"],"policy")
+        self.assertEqual(self.call("/upload",dict(data,file="!!!"),self.token)[0],400)
