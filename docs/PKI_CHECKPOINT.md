@@ -118,3 +118,6 @@ Latest prior head 4d4fe95 CI 48353257500 succeeded. PR4 title/body updated to pr
 
 ## PKI-030
 Tag v0.1.0-rc.1 resolved via GitHub commit lookup to 1eec099402e4020ffae56460184285141df4405f, matching feature branch at release time, not main 15a4421. Operator confirmed release listing is correct. Release metadata not independently retrieved. Tag remains immutable; this checkpoint is post-release documentation. Official website visual acceptance not separately confirmed. Remote hosting deferred; PR4 remains draft.
+
+## PKI-031
+Prepared commercial pilot scope, proposed pricing hypothesis, synthetic demo and acceptance criteria in docs/PKI_COMMERCIAL_PILOT.md. LinkedIn announcement drafted, not posted. No client, sale or market validation claimed. No runtime changes or release tag movement.
