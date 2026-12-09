@@ -34,3 +34,6 @@ PKI-004 validation: push run 48311648564 at 9cdd19a completed successfully; logs
 Added authorization facade (de79a4f), five tests (f3f2f26), security model (e7a4bbd). Reader/editor/owner roles, administrative bootstrap, grant/revoke and authorization audit. Authentication still required; actor must be trusted. Audit is not tamper-proof and records authorization, not completion. In-flight revocation limitation documented. CI pending. No merge/deploy.
 
 PKI-005 validation: run 48312527688 at 519c5f2 succeeded; logs confirm 19 tests passed in 0.140s. Authentication and endpoint integration remain pending.
+
+## PKI-006
+Added hashed expiring bearer credentials (642c55c), WSGI JSON API (1252401), five API integration tests (e7f1a57). Actor derived from token, not request body. Administrative provisioning only; no public token issuance. API limits body size and rejects unexpected fields. Real providers, runtime server, TLS, rate limits, UI and deployment pending. CI pending. No merge/deploy.
