@@ -31,7 +31,7 @@ class Governance:
 
     @staticmethod
     def validate(*values):
-        if any(not isinstance(v,str) or not v.strip() for v in values):
+        if any(not isinstance(v,str) or not v.strip() or v != v.strip() for v in values):
             raise ValueError("Nonempty identifiers required")
 
     @staticmethod
