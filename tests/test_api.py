@@ -74,3 +74,9 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call("/upload",data,self.token)[0],200)
         self.assertEqual(self.docs.snapshot("A")[0]["text"],"policy")
         self.assertEqual(self.call("/upload",dict(data,file="!!!"),self.token)[0],400)
+
+    def test_rate_limit(self):
+        for _ in range(30):
+            self.assertEqual(self.call("/ask",{},self.token)[0],400)
+        self.assertEqual(self.call("/ask",{},self.token)[0],429)
+        self.assertEqual(self.call("/ask",{},self.other)[0],400)
