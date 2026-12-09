@@ -85,3 +85,6 @@ Deployment architecture documented in docs/DEPLOYMENT.md (83ae081). Existing run
 
 ## PKI-018
 Created separate staging factory (f29c109), loopback Gunicorn configuration (8d22cb4), candidate requirements (86b2f44), three configuration rejection tests (be24998). Local runtime untouched. CI pending; Gunicorn startup and target dependency resolution not yet tested. No hosting provisioned, no merge/deploy.
+
+## PKI-019
+Added Linux Gunicorn subprocess HTTP and restart persistence smoke test (870cfe4), integrated into CI (296211e). Synthetic providers only; actual staging factory with real providers, dependency lock, gateway and hosting acceptance remain pending. CI results not yet verified. No merge or deployment.
