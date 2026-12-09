@@ -20,6 +20,8 @@ class OperationalMemory:
         values = (project, content, source)
         if any(not isinstance(v, str) or not v.strip() for v in values):
             raise ValueError("Project, content and source are required")
+        if project != project.strip():
+            raise ValueError("Noncanonical project")
         if kind not in KINDS:
             raise ValueError("Invalid record kind")
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -30,7 +32,7 @@ class OperationalMemory:
             return cursor.lastrowid
 
     def list_records(self, project, kind=None):
-        if not isinstance(project, str) or not project.strip():
+        if not isinstance(project, str) or not project.strip() or project != project.strip():
             raise ValueError("Project is required")
         if kind is not None and kind not in KINDS:
             raise ValueError("Invalid record kind")
