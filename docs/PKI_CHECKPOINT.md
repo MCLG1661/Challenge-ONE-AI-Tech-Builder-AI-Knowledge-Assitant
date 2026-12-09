@@ -73,3 +73,6 @@ Removed speculative credential regex; integrated protected graphical prompt and 
 
 ## PKI-014
 Windows screenshots confirm SDK model listing, selection gemini-2.5-flash, embedding download/load and semantic ranking assertion passed (execution reached generation). Gemini generation failed; original exception suppressed by adapter. Added sanitized error classification and progress messages. Generation and abstention remain unvalidated; no merge/deploy.
+
+## PKI-015 — Real provider acceptance
+2026-12-09: operator screenshot confirms Windows Python 3.12 acceptance script returned status passed with gemini-3.6-flash, real embedding model, semantic ranking, answer/citation and abstention checks. Relevant scores approximately 0.7482 and 0.2394; unrelated 0.1810 and 0.1564; threshold 0.5. Previous gemini-2.5-flash returned HTTP 404. Evidence is a single controlled scenario, not broad quality or production validation. No merge or public deployment performed.
