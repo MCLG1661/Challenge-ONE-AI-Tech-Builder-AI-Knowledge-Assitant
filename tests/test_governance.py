@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,7 +47,7 @@ class GovernanceTests(unittest.TestCase):
     def test_audit_denial(self):
         with self.assertRaises(PermissionError):
             self.s.ask("bob","A","sensitive question",min_score=.5)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db:
             row = db.execute("SELECT actor,project,action,outcome FROM audit ORDER BY id DESC LIMIT 1").fetchone()
         self.assertEqual(row,("bob","A","ask","denied"))
 
