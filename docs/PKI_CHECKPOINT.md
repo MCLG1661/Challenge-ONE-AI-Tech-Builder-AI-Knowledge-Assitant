@@ -79,3 +79,6 @@ Windows screenshots confirm SDK model listing, selection gemini-2.5-flash, embed
 
 ## PKI-016 — Pilot release candidate
 CI run 48328555139, job 148390309721, on d80449c: 34 tests passed in 1.145s; Chromium browser acceptance passed. Real provider acceptance separately recorded in PKI-015. Local pilot documentation updated to reflect evidence. Public deployment remains blocked by loopback-only WSGI runtime and absence of a validated production hosting/security configuration. No merge or deployment performed.
+
+## PKI-017
+Deployment architecture documented in docs/DEPLOYMENT.md (83ae081). Existing runtime and API reviewed; loopback server preserved. Private persistent single-instance staging selected as design, not provisioned. Hosting provider, resource sizing, production server implementation, TLS/access gateway and deployment acceptance remain pending. No cost incurred, no merge/deploy.
