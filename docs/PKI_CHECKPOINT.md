@@ -109,3 +109,6 @@ Prime Performance PR29 head 6aff46a: website build 48334310021 and advisor tests
 
 ## PKI-026
 PR29 head 718ab67: CI 48347343906 passed bilingual prerender assertions and advisor-enabled build; advisor tests 48347343769 passed. Squash merged to Prime-Performance main bc8f668ee891093f5e6c791f1bc13f028c89da02. Cloudflare preview/live deployment and visual verification remain pending; operator local authenticated Wrangler required. PKI application PR remains draft; no hosted SaaS.
+
+## PKI-027 / PKI-028
+Operator terminal screenshots confirm successful preview deployment 6975918a.prime-performance-4tb.pages.dev and main deployment 9b0ca92a.prime-performance-4tb.pages.dev using Wrangler 4.172.0. Worker compiled and Functions uploaded. Custom domain PT/EN could not be retrieved by assistant web tool; live visual acceptance remains pending. No PKI SaaS deployment. No release tag created.
