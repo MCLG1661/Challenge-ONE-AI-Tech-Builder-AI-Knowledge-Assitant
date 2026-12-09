@@ -54,3 +54,10 @@ class GovernanceTests(unittest.TestCase):
     def test_bootstrap_existing(self):
         with self.assertRaises(ValueError):
             self.g.bootstrap("A","bob")
+
+    def test_whitespace_project_alias_rejected(self):
+        with self.assertRaises(ValueError):
+            self.g.bootstrap(" A ", "bob")
+        with self.assertRaises(ValueError):
+            self.s.ask("alice", " A ", "secret?", min_score=.5)
+        self.backend.ask.assert_not_called()
