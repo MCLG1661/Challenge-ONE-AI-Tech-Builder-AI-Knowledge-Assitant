@@ -1,5 +1,7 @@
 """Local WSGI application; deploy only behind a hardened TLS server."""
 import json
+import base64
+from .ingest import extract_chunks
 from dataclasses import asdict
 
 def create_app(auth, governed, *, min_score, max_body=262144):
@@ -16,7 +18,7 @@ def create_app(auth, governed, *, min_score, max_body=262144):
         if environ.get("REQUEST_METHOD")!="POST":
             return respond("405 Method Not Allowed",{"error":"POST required"})
         path=environ.get("PATH_INFO")
-        if path not in ("/ask","/documents","/memory"):
+        if path not in ("/ask","/documents","/memory","/upload"):
             return respond("404 Not Found",{"error":"Unknown endpoint"})
         try:
             length=int(environ.get("CONTENT_LENGTH") or 0)
@@ -30,7 +32,7 @@ def create_app(auth, governed, *, min_score, max_body=262144):
             if not isinstance(data,dict):
                 raise ValueError()
             fields={"/ask":{"project","question"},"/documents":{"project","name","chunks"},
-                    "/memory":{"project","kind","content","source"}}[path]
+                    "/memory":{"project","kind","content","source"}, "/upload":{"project","name","file"}}[path]
             if set(data)!=fields:
                 raise ValueError()
             if any(not isinstance(data[f],str) or not data[f].strip() for f in fields-{"chunks"}):
@@ -44,7 +46,14 @@ def create_app(auth, governed, *, min_score, max_body=262144):
             if path=="/ask":
                 result=governed.ask(actor,data["project"],data["question"],min_score=min_score)
                 return respond("200 OK",asdict(result))
-            if path=="/documents":
+            if path=="/upload":
+                governed.governance.require(actor,data["project"],"document")
+                try:
+                    chunks=extract_chunks(data["name"],base64.b64decode(data["file"],validate=True))
+                except Exception as exc:
+                    raise ValueError("Invalid document") from exc
+                result=governed.add_document(actor,data["project"],data["name"],chunks)
+            elif path=="/documents":
                 result=governed.add_document(actor,data["project"],data["name"],data["chunks"])
             else:
                 result=governed.add_memory(actor,data["project"],data["kind"],data["content"],data["source"])
