@@ -70,3 +70,6 @@ PKI-012 Windows validation: user terminal screenshot confirms 33 tests passed in
 
 ## PKI-013
 Removed speculative credential regex; integrated protected graphical prompt and sanitized SDK listing errors (6ec9ca3). Fixed whitespace project alias isolation across governance/auth/memory/store (ab84ba6,313ddda,64bd77b,28a40b6); added regression (ffa62c0). Existing noncanonical pilot identifiers must not be used; no migration of existing data performed. CI and real provider acceptance pending. Prior 33 Windows tests remain historical evidence. No merge/deploy.
+
+## PKI-014
+Windows screenshots confirm SDK model listing, selection gemini-2.5-flash, embedding download/load and semantic ranking assertion passed (execution reached generation). Gemini generation failed; original exception suppressed by adapter. Added sanitized error classification and progress messages. Generation and abstention remain unvalidated; no merge/deploy.
