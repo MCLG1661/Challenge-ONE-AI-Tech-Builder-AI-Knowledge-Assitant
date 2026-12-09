@@ -106,3 +106,6 @@ Prime-Performance feature/pki-portfolio branched from main 676ddd3. Bilingual po
 
 ## PKI-025
 Prime Performance PR29 head 6aff46a: website build 48334310021 and advisor tests 48334310062 succeeded. Added branch-specific bilingual prerender assertions and advisor-enabled build to CI; results pending. Preview/live verification and merge/deploy pending. No production changes.
+
+## PKI-026
+PR29 head 718ab67: CI 48347343906 passed bilingual prerender assertions and advisor-enabled build; advisor tests 48347343769 passed. Squash merged to Prime-Performance main bc8f668ee891093f5e6c791f1bc13f028c89da02. Cloudflare preview/live deployment and visual verification remain pending; operator local authenticated Wrangler required. PKI application PR remains draft; no hosted SaaS.
