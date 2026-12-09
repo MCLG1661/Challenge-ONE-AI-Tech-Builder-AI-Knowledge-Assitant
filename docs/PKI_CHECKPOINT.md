@@ -103,3 +103,6 @@ Prepared v0.1.0-rc.1 release notes (d582632) and README section (c2e4f18). Origi
 
 ## PKI-024
 Prime-Performance feature/pki-portfolio branched from main 676ddd3. Bilingual portfolio card added in src/App.tsx commit 6aff46a; CTA uses existing contact section and links release notes. No production changes. Build, preview and deployment acceptance pending.
+
+## PKI-025
+Prime Performance PR29 head 6aff46a: website build 48334310021 and advisor tests 48334310062 succeeded. Added branch-specific bilingual prerender assertions and advisor-enabled build to CI; results pending. Preview/live verification and merge/deploy pending. No production changes.
