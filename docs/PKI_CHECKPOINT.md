@@ -115,3 +115,6 @@ Operator terminal screenshots confirm successful preview deployment 6975918a.pri
 
 ## PKI-029
 Latest prior head 4d4fe95 CI 48353257500 succeeded. PR4 title/body updated to private pilot v0.1.0-rc.1; remains draft because original merge gates include remote deployment and legacy runtime regression, not evidenced. Release candidate may be tagged on feature branch without merging. Connector lacks create-tag/release action. Operator must create GitHub prerelease explicitly targeting feature branch. Official site PT/EN retrieval failed again; visual confirmation pending. No repeat deployment.
+
+## PKI-030
+Tag v0.1.0-rc.1 resolved via GitHub commit lookup to 1eec099402e4020ffae56460184285141df4405f, matching feature branch at release time, not main 15a4421. Operator confirmed release listing is correct. Release metadata not independently retrieved. Tag remains immutable; this checkpoint is post-release documentation. Official website visual acceptance not separately confirmed. Remote hosting deferred; PR4 remains draft.
