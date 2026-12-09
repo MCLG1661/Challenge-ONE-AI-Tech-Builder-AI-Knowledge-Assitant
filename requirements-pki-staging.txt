@@ -1,0 +1,6 @@
+# Candidate dependencies; resolve and lock in the target environment before release.
+pypdf==7.3.1
+python-docx==1.2.0
+google-genai
+sentence-transformers
+gunicorn
