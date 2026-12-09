@@ -65,3 +65,5 @@ PKI-010 push CI run 48317205241 succeeded. Added interactive hidden-key/model se
 
 ## PKI-012
 User Windows output confirms clone, Python 3.12 environment and dependency installation after using Windows CA bundle. 33 tests ran, one cleanup error WinError 267 on access.db. Static inspection identified test_audit_denial using sqlite3 connection context without closing; corrected explicit closing. Windows rerun pending. Real provider acceptance not reached. No merge/deploy.
+
+PKI-012 Windows validation: user terminal screenshot confirms 33 tests passed in 0.964s, HTTP roundtrip returned 200. SQLite cleanup fix validated locally. Interactive Gemini credential prompt reached, then interrupted by Ctrl+C. Real-provider acceptance remains pending; no merge/deploy.
