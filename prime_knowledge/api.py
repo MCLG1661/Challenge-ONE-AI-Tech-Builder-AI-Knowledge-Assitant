@@ -2,9 +2,11 @@
 import json
 import base64
 from .ingest import extract_chunks
+from .limits import RateLimiter
 from dataclasses import asdict
 
-def create_app(auth, governed, *, min_score, max_body=262144):
+def create_app(auth, governed, *, min_score, max_body=262144, limiter=None):
+    limiter = limiter if limiter is not None else RateLimiter()
     def app(environ,start_response):
         def respond(status,data):
             payload=json.dumps(data,ensure_ascii=False).encode("utf-8")
@@ -15,6 +17,8 @@ def create_app(auth, governed, *, min_score, max_body=262144):
             actor=auth.authenticate(environ.get("HTTP_AUTHORIZATION"))
         except PermissionError:
             return respond("401 Unauthorized",{"error":"Invalid credentials"})
+        if not limiter.allow(actor):
+            return respond("429 Too Many Requests",{"error":"Rate limit exceeded"})
         if environ.get("REQUEST_METHOD")!="POST":
             return respond("405 Method Not Allowed",{"error":"POST required"})
         path=environ.get("PATH_INFO")
