@@ -56,3 +56,6 @@ Single-process authenticated per-actor fixed-window limiter (1c55c58, 0418013), 
 Browser acceptance script (c499b29) and Chromium CI (304d157) added: upload, memory, query, citation and unauthorized project denial with simulated providers. Browser CI evidence pending.
 
 PKI-009 validation: run 48316717627 at f9d6b9c succeeded; 33 tests passed in 1.108s, including HTTP 429, actor isolation/reset and capacity. Browser workflow added afterward and not yet validated.
+
+## PKI-010
+Browser CI run 48316851480 at 6214e77 succeeded: 33 tests and Browser acceptance passed; Playwright 1.65.3 installed. Legacy metadata keys arquivo/chunk verified statically. Added synthetic real-provider runner (4a65e4e) and opt-in workflow (c5c2dc9). Workflow dispatch requires workflow on default branch; do not merge just to run it. Local runner is available on feature branch. Real Gemini credential/model unavailable to current connector; no secret access, no real-provider result. Threshold .5 experimental; one synthetic scenario is not comprehensive calibration. No merge/deploy.
