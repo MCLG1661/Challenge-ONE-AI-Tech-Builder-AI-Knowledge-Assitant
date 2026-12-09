@@ -54,3 +54,5 @@ PKI-008 validation: run 48315365714 completed successfully; 30 tests passed in 1
 Single-process authenticated per-actor fixed-window limiter (1c55c58, 0418013), default 30 requests/60s, capacity 10000 actors. Tests (30e2622,c9882a5). Pinned observed CI document dependencies (8376aeb,7562010). No distributed or unauthenticated rate limiting; production gateway still required. Real provider dependencies and browser acceptance pending. CI pending. No merge/deploy.
 
 Browser acceptance script (c499b29) and Chromium CI (304d157) added: upload, memory, query, citation and unauthorized project denial with simulated providers. Browser CI evidence pending.
+
+PKI-009 validation: run 48316717627 at f9d6b9c succeeded; 33 tests passed in 1.108s, including HTTP 429, actor isolation/reset and capacity. Browser workflow added afterward and not yet validated.
