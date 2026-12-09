@@ -5,8 +5,10 @@ from .rag import answer_question, Passage
 from .providers import gemini_generator
 
 def main():
+    print('1/4 Loading AI libraries...', flush=True)
     from google import genai
     from sentence_transformers import SentenceTransformer
+    print('2/4 Loading embedding model...', flush=True)
     model=SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
     client=genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     generate=gemini_generator(client,[os.environ["PKI_GEMINI_MODEL"]])
@@ -22,9 +24,11 @@ def main():
     question="Qual é o código de aprovação do projeto piloto?"
     ranked=retrieve(question,2)
     assert ranked[0].source=="synthetic-0", "Semantic ranking failed"
+    print('3/4 Semantic ranking passed. Calling Gemini...', flush=True)
     result=answer_question(question,retrieve,generate,min_score=.5)
     assert result.status=="answered" and "AZUL-731" in result.text
     assert any(p.source=="synthetic-0" for p in result.sources)
+    print('4/4 Gemini answer and citation passed. Checking abstention...', flush=True)
     unrelated=answer_question("Qual é a órbita de Netuno?",retrieve,generate,min_score=.5)
     assert unrelated.status=="insufficient", "Abstention failed"
     print(json.dumps({"status":"passed","relevant_scores":[p.score for p in ranked],
