@@ -20,6 +20,7 @@ def gemini_generator(client, models):
     if not models:
         raise ValueError("At least one model is required")
     def generate(prompt):
+        failures = []
         for model in models:
             try:
                 response = client.models.generate_content(
@@ -27,7 +28,11 @@ def gemini_generator(client, models):
                     config={"response_mime_type": "application/json"})
                 if response.text:
                     return response.text
-            except Exception:
-                continue
-        raise RuntimeError("No configured Gemini model returned a response")
+                failures.append(f"{model}: empty response")
+            except Exception as exc:
+                code = getattr(exc, "code", None)
+                status = getattr(exc, "status", None)
+                safe_status = status if isinstance(status, str) and status.isascii() and status.replace("_", "").isalnum() else "unknown"
+                failures.append(f"{model}: {type(exc).__name__}; HTTP {code if isinstance(code, int) else 'unknown'}; {safe_status}")
+        raise RuntimeError("Gemini generation failed: " + "; ".join(failures))
     return generate
