@@ -100,3 +100,6 @@ Operator reports no OCI access. Remove OCI from critical path. Official Hugging 
 
 ## PKI-023
 Prepared v0.1.0-rc.1 release notes (d582632) and README section (c2e4f18). Original academic attribution retained. No tag or release created; connector lacks release/tag creation. Main unchanged. Public SaaS deployment remains blocked; local pilot distribution is separate.
+
+## PKI-024
+Prime-Performance feature/pki-portfolio branched from main 676ddd3. Bilingual portfolio card added in src/App.tsx commit 6aff46a; CTA uses existing contact section and links release notes. No production changes. Build, preview and deployment acceptance pending.
