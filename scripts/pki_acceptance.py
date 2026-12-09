@@ -1,13 +1,16 @@
 """Run synthetic acceptance without putting secrets in command history."""
 import getpass
 import os
+import re
 from prime_knowledge.provider_acceptance import main
 
 if __name__ == "__main__":
     if not os.environ.get("GEMINI_API_KEY"):
         os.environ["GEMINI_API_KEY"] = getpass.getpass("Gemini API key (hidden): ")
-    if not os.environ["GEMINI_API_KEY"].strip():
-        raise SystemExit("Missing API key")
+    key = os.environ["GEMINI_API_KEY"].strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,256}", key):
+        raise SystemExit("Invalid API key format. Copy the actual key from Google AI Studio.")
+    os.environ["GEMINI_API_KEY"] = key
     if not os.environ.get("PKI_GEMINI_MODEL"):
         from google import genai
         client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
