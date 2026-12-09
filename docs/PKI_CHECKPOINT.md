@@ -97,3 +97,6 @@ Hosting candidate: OCI Always Free VM.Standard.A1.Flex, up to 2 OCPUs/12 GB RAM 
 
 ## PKI-022 — Hosting reassessment
 Operator reports no OCI access. Remove OCI from critical path. Official Hugging Face Spaces documentation https://huggingface.co/docs/hub/spaces-overview and https://huggingface.co/docs/hub/main/spaces-storage confirms new Docker compute Spaces require paid plan and default disk is ephemeral. Reject as zero-cost deployment of existing WSGI architecture. Preserve validated local pilot; consider controlled local demonstrations and public product documentation independently of hosted SaaS. No remote host selected, no merge/deploy, no cost incurred.
+
+## PKI-023
+Prepared v0.1.0-rc.1 release notes (d582632) and README section (c2e4f18). Original academic attribution retained. No tag or release created; connector lacks release/tag creation. Main unchanged. Public SaaS deployment remains blocked; local pilot distribution is separate.
