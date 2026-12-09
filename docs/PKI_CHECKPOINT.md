@@ -91,3 +91,6 @@ Added Linux Gunicorn subprocess HTTP and restart persistence smoke test (870cfe4
 
 ## PKI-020
 CI 48330622148 job 148397813667 passed 37 tests in 1.099s, Chromium, Gunicorn 27.0.1 HTTP and restart persistence smoke. Gunicorn pinned to observed version. Added illustrative Caddy mTLS gateway config preserving application Bearer authorization; not validated or provisioned. Remaining: target dependency resolution, host sizing/provisioning, gateway validation, backups and real remote acceptance. No merge/deploy.
+
+## PKI-021
+Hosting candidate: OCI Always Free VM.Standard.A1.Flex, up to 2 OCPUs/12 GB RAM and shared 200 GB block storage per current official documentation https://docs.oracle.com/pt-br/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm . Google e2-micro 1 GB RAM is less suitable. OCI capacity, existing tenancy quota, idle reclamation and ARM64 dependency compatibility remain unverified. Proposed initial VM 2 OCPUs/12 GB, 50 GB boot volume, Ubuntu ARM64, no paid upgrade; only if remaining free quota permits. Operator console access required; no VM provisioned. Keep SSH restricted, no public application port. No merge/deploy.
