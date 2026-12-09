@@ -112,3 +112,6 @@ PR29 head 718ab67: CI 48347343906 passed bilingual prerender assertions and advi
 
 ## PKI-027 / PKI-028
 Operator terminal screenshots confirm successful preview deployment 6975918a.prime-performance-4tb.pages.dev and main deployment 9b0ca92a.prime-performance-4tb.pages.dev using Wrangler 4.172.0. Worker compiled and Functions uploaded. Custom domain PT/EN could not be retrieved by assistant web tool; live visual acceptance remains pending. No PKI SaaS deployment. No release tag created.
+
+## PKI-029
+Latest prior head 4d4fe95 CI 48353257500 succeeded. PR4 title/body updated to private pilot v0.1.0-rc.1; remains draft because original merge gates include remote deployment and legacy runtime regression, not evidenced. Release candidate may be tagged on feature branch without merging. Connector lacks create-tag/release action. Operator must create GitHub prerelease explicitly targeting feature branch. Official site PT/EN retrieval failed again; visual confirmation pending. No repeat deployment.
