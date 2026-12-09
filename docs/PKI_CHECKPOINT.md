@@ -39,3 +39,6 @@ PKI-005 validation: run 48312527688 at 519c5f2 succeeded; logs confirm 19 tests 
 Added hashed expiring bearer credentials (642c55c), WSGI JSON API (1252401), five API integration tests (e7f1a57). Actor derived from token, not request body. Administrative provisioning only; no public token issuance. API limits body size and rejects unexpected fields. Real providers, runtime server, TLS, rate limits, UI and deployment pending. CI pending. No merge/deploy.
 
 PKI-006 validation: push run 48312915946 at 7df8800 succeeded; logs confirm 24 tests passed in 0.485s. API exercised in-process with real SQLite and simulated generation/ranking; network server and real provider acceptance remain pending.
+
+## PKI-007
+Added loopback runtime and administrative CLI (51b52d2), browser workspace (61cad28), HTTP smoke test (2780c82), pilot guide (a05a62d). UI accepts TXT/MD or extracted text; native PDF/DOCX not implemented. Runtime requires explicit Gemini model and API key; normalized sentence-transformer ranking. No public exposure, no production merge. Browser interaction, real provider compatibility, dependency pinning, rate limits and deployment pending. CI pending.
