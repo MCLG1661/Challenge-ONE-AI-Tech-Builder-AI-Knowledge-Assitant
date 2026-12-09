@@ -17,3 +17,6 @@ Unit tests, integration tests, legacy regression, actual Gemini/embedding execut
 
 ## Status
 Static audit and branch creation complete. Runtime baseline, implementation and deployment pending.
+
+## Implementation update
+PR #4 opened as draft. Commits: 59b4efea (SQLite memory), b1ac0c63 (unit tests), c6388c7e (CI). No original files changed. Workflow lookup for c6388c7e returned no runs for push or pull_request; tests not yet confirmed. Project filtering is not authorization. No merge or deployment. Next gate: execute tests, then portable RAG and integration.
