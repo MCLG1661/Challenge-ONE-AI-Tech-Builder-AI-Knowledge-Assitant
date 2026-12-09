@@ -47,3 +47,8 @@ PKI-007 validation: run 48313970648 at a0b3f26 succeeded; 25 tests passed in 0.1
 
 ## PKI-008
 Native extraction (f35bfa1), authorized upload API (cbe8dd3), UI upload (bd2af73), four extraction tests (b88f3a0), CI dependencies (fb75310), upload integration test (c3780d4), pilot guide update (314066a). Trusted local files only, 180000-byte raw limit; no OCR, DOCX tables or hostile-file sandbox. Dependencies not pinned yet. CI pending. No merge/deploy.
+
+PKI-008 validation: run 48315365714 completed successfully; 30 tests passed in 1.111s. Parser versions verified in installation logs.
+
+## PKI-009
+Single-process authenticated per-actor fixed-window limiter (1c55c58, 0418013), default 30 requests/60s, capacity 10000 actors. Tests (30e2622,c9882a5). Pinned observed CI document dependencies (8376aeb,7562010). No distributed or unauthenticated rate limiting; production gateway still required. Real provider dependencies and browser acceptance pending. CI pending. No merge/deploy.
