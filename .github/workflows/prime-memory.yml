@@ -19,3 +19,5 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: PYTHONPATH=. python tests/browser_pki.py
+      - run: python -m pip install gunicorn
+      - run: PYTHONPATH=. python tests/staging_smoke.py
