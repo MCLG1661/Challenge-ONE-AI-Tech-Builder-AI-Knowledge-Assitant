@@ -44,3 +44,6 @@ PKI-006 validation: push run 48312915946 at 7df8800 succeeded; logs confirm 24 t
 Added loopback runtime and administrative CLI (51b52d2), browser workspace (61cad28), HTTP smoke test (2780c82), pilot guide (a05a62d). UI accepts TXT/MD or extracted text; native PDF/DOCX not implemented. Runtime requires explicit Gemini model and API key; normalized sentence-transformer ranking. No public exposure, no production merge. Browser interaction, real provider compatibility, dependency pinning, rate limits and deployment pending. CI pending.
 
 PKI-007 validation: run 48313970648 at a0b3f26 succeeded; 25 tests passed in 0.191s. Actual loopback HTTP GET /, POST /documents and POST /ask returned 200. Providers simulated; browser JavaScript and real Gemini/embedding acceptance pending.
+
+## PKI-008
+Native extraction (f35bfa1), authorized upload API (cbe8dd3), UI upload (bd2af73), four extraction tests (b88f3a0), CI dependencies (fb75310), upload integration test (c3780d4), pilot guide update (314066a). Trusted local files only, 180000-byte raw limit; no OCR, DOCX tables or hostile-file sandbox. Dependencies not pinned yet. CI pending. No merge/deploy.
