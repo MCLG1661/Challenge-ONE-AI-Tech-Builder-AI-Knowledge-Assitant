@@ -16,3 +16,6 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -r requirements-pki-test.txt
       - run: python -m unittest discover -s tests -v
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/browser_pki.py
