@@ -62,3 +62,6 @@ Browser CI run 48316851480 at 6214e77 succeeded: 33 tests and Browser acceptance
 
 ## PKI-011
 PKI-010 push CI run 48317205241 succeeded. Added interactive hidden-key/model selection entrypoint (ddddbf5) and isolated Windows launcher. Local launcher requires Python 3.11, network, valid Gemini credential; not executed on Windows by current connector. Use separate checkout outside legacy project. No real provider result, no merge/deploy.
+
+## PKI-012
+User Windows output confirms clone, Python 3.12 environment and dependency installation after using Windows CA bundle. 33 tests ran, one cleanup error WinError 267 on access.db. Static inspection identified test_audit_denial using sqlite3 connection context without closing; corrected explicit closing. Windows rerun pending. Real provider acceptance not reached. No merge/deploy.
