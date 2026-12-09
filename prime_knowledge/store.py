@@ -28,6 +28,8 @@ class DocumentStore:
     def add(self, project, name, chunks):
         if any(not isinstance(v,str) or not v.strip() for v in (project,name)):
             raise ValueError("Project and name required")
+        if project != project.strip():
+            raise ValueError("Noncanonical project")
         if isinstance(chunks, str):
             raise ValueError("Expected sequence of chunks")
         chunks = tuple(chunks)
@@ -50,7 +52,7 @@ class DocumentStore:
             return doc
 
     def snapshot(self, project):
-        if not isinstance(project,str) or not project.strip():
+        if not isinstance(project,str) or not project.strip() or project != project.strip():
             raise ValueError("Project required")
         with self.connection() as db:
             db.row_factory = sqlite3.Row
