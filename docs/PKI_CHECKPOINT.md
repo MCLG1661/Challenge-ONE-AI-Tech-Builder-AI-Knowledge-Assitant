@@ -94,3 +94,6 @@ CI 48330622148 job 148397813667 passed 37 tests in 1.099s, Chromium, Gunicorn 27
 
 ## PKI-021
 Hosting candidate: OCI Always Free VM.Standard.A1.Flex, up to 2 OCPUs/12 GB RAM and shared 200 GB block storage per current official documentation https://docs.oracle.com/pt-br/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm . Google e2-micro 1 GB RAM is less suitable. OCI capacity, existing tenancy quota, idle reclamation and ARM64 dependency compatibility remain unverified. Proposed initial VM 2 OCPUs/12 GB, 50 GB boot volume, Ubuntu ARM64, no paid upgrade; only if remaining free quota permits. Operator console access required; no VM provisioned. Keep SSH restricted, no public application port. No merge/deploy.
+
+## PKI-022 — Hosting reassessment
+Operator reports no OCI access. Remove OCI from critical path. Official Hugging Face Spaces documentation https://huggingface.co/docs/hub/spaces-overview and https://huggingface.co/docs/hub/main/spaces-storage confirms new Docker compute Spaces require paid plan and default disk is ephemeral. Reject as zero-cost deployment of existing WSGI architecture. Preserve validated local pilot; consider controlled local demonstrations and public product documentation independently of hosted SaaS. No remote host selected, no merge/deploy, no cost incurred.
