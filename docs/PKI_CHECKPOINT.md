@@ -59,3 +59,6 @@ PKI-009 validation: run 48316717627 at f9d6b9c succeeded; 33 tests passed in 1.1
 
 ## PKI-010
 Browser CI run 48316851480 at 6214e77 succeeded: 33 tests and Browser acceptance passed; Playwright 1.65.3 installed. Legacy metadata keys arquivo/chunk verified statically. Added synthetic real-provider runner (4a65e4e) and opt-in workflow (c5c2dc9). Workflow dispatch requires workflow on default branch; do not merge just to run it. Local runner is available on feature branch. Real Gemini credential/model unavailable to current connector; no secret access, no real-provider result. Threshold .5 experimental; one synthetic scenario is not comprehensive calibration. No merge/deploy.
+
+## PKI-011
+PKI-010 push CI run 48317205241 succeeded. Added interactive hidden-key/model selection entrypoint (ddddbf5) and isolated Windows launcher. Local launcher requires Python 3.11, network, valid Gemini credential; not executed on Windows by current connector. Use separate checkout outside legacy project. No real provider result, no merge/deploy.
