@@ -7,7 +7,7 @@ body{font:16px system-ui;background:#f3f6fa;color:#172b42;margin:0}main{max-widt
 </style><main><h1>Prime Knowledge Intelligence</h1><p>Workspace local de conhecimento e memória operacional.</p>
 <section><label>Token de acesso<input id="token" type="password" autocomplete="off"></label><label>Projeto<input id="project"></label></section>
 <section><h2>Consultar conhecimento</h2><label>Pergunta<textarea id="question"></textarea></label><button id="ask">Consultar</button></section>
-<section><h2>Adicionar documento</h2><small>Insira texto extraído ou selecione TXT/MD.</small><label>Arquivo<input id="file" type="file" accept=".txt,.md"></label><label>Nome<input id="name"></label><label>Texto<textarea id="document"></textarea></label><button id="upload">Registrar documento</button></section>
+<section><h2>Adicionar documento</h2><small>Insira texto ou selecione PDF, DOCX, TXT ou MD.</small><label>Arquivo<input id="file" type="file" accept=".txt,.md,.pdf,.docx"></label><label>Nome<input id="name"></label><label>Texto<textarea id="document"></textarea></label><button id="upload">Registrar documento</button></section>
 <section><h2>Memória operacional</h2><label>Tipo<select id="kind"><option value="decision">Decisão</option><option value="checkpoint">Checkpoint</option><option value="pending">Pendência</option></select></label><label>Conteúdo<textarea id="content"></textarea></label><label>Fonte<input id="source"></label><button id="memory">Registrar memória</button></section>
 <section><h2>Resultado e fontes</h2><pre id="result" role="status" aria-live="polite"></pre></section></main>
 <script>
@@ -21,8 +21,8 @@ async function send(path,data){
 }
 el('ask').onclick=()=>send('/ask',{question:val('question')});
 el('memory').onclick=()=>send('/memory',{kind:val('kind'),content:val('content'),source:val('source')});
-el('file').onchange=async()=>{const f=el('file').files[0];if(!f)return;if(f.size>180000){el('result').textContent='Arquivo excede limite local.';return;}el('name').value=f.name;el('document').value=await f.text();};
-el('upload').onclick=()=>{const words=val('document').trim().split(/\\s+/);const chunks=[];for(let i=0;i<words.length;i+=370){chunks.push(words.slice(i,i+450).join(' '));if(i+450>=words.length)break;}send('/documents',{name:val('name'),chunks});};
+el('file').onchange=async()=>{const f=el('file').files[0];if(!f)return;if(f.size>180000){el('result').textContent='Arquivo excede limite local.';return;}el('name').value=f.name;el('document').value='';};
+el('upload').onclick=async()=>{const f=el('file').files[0];if(f){if(f.size>180000){el('result').textContent='Arquivo excede limite local.';return;}const bytes=new Uint8Array(await f.arrayBuffer());let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return send('/upload',{name:f.name,file:btoa(binary)});}const words=val('document').trim().split(/\\s+/);const chunks=[];for(let i=0;i<words.length;i+=370){chunks.push(words.slice(i,i+450).join(' '));if(i+450>=words.length)break;}send('/documents',{name:val('name'),chunks});};
 </script></html>"""
 
 def with_ui(api):
