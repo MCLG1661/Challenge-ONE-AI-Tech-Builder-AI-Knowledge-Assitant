@@ -32,3 +32,5 @@ PKI-004 validation: push run 48311648564 at 9cdd19a completed successfully; logs
 
 ## PKI-005
 Added authorization facade (de79a4f), five tests (f3f2f26), security model (e7a4bbd). Reader/editor/owner roles, administrative bootstrap, grant/revoke and authorization audit. Authentication still required; actor must be trusted. Audit is not tamper-proof and records authorization, not completion. In-flight revocation limitation documented. CI pending. No merge/deploy.
+
+PKI-005 validation: run 48312527688 at 519c5f2 succeeded; logs confirm 19 tests passed in 0.140s. Authentication and endpoint integration remain pending.
