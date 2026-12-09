@@ -15,3 +15,6 @@ Single persistent Linux instance, private access initially, one application proc
 
 ## Rollback
 Keep the previous image/commit and a consistent database backup. Stop writes before restoring. Never overwrite the original academic application.
+
+## Candidate server configuration
+Install `requirements-pki-staging.txt` in an isolated Linux environment. Provision an existing absolute private persistent directory as PKI_DATA_DIR; inject GEMINI_API_KEY through the host secret mechanism. Start `gunicorn -c gunicorn-pki.conf.py 'prime_knowledge.staging:create_staging_app()'`. The candidate binds loopback only, one sync worker, 120-second worker timeout. Dependency lock, actual Gunicorn startup, gateway and remote smoke tests are still pending. Do not expose this port publicly.
