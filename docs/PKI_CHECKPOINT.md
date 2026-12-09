@@ -24,3 +24,6 @@ PR #4 opened as draft. Commits: 59b4efea (SQLite memory), b1ac0c63 (unit tests),
 ## PKI-003
 Memory CI verified at 0fcb551: push run 48309176124 and PR run 48309186534 succeeded; job 148321493139 logs show 3 tests passed in 0.042s, Python 3.11.18. Node 20 action deprecation warning noted.
 Portable orchestration added (2e357f4), five RAG unit tests (1dd47a6), injectable FAISS/Gemini adapters (fef740f). Citation IDs are structurally validated, not semantic entailment. Threshold requires calibration. Provider execution and new CI results pending. Legacy remains untouched; no merge/deploy.
+
+## PKI-004
+PKI-003 CI verified: run 48309926245, job 148324068045, eight tests passed in 0.071s. Added SQLite document store (3a6b873), four store tests (2c1c63f), combined retrieval service (10759f5), two integration tests with fake providers (af415a3). Document versions are keyed by project/name/content digest; repeated historical content is deduplicated, not reactivated. Current snapshots use latest inserted version. No pickle or legacy migration. Project filtering is not authorization. Ranking currently scans all project chunks; production scale and real providers pending. New CI evidence pending. No merge/deploy.
