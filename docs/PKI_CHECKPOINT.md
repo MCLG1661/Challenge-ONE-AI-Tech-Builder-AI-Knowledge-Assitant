@@ -76,3 +76,6 @@ Windows screenshots confirm SDK model listing, selection gemini-2.5-flash, embed
 
 ## PKI-015 — Real provider acceptance
 2026-12-09: operator screenshot confirms Windows Python 3.12 acceptance script returned status passed with gemini-3.6-flash, real embedding model, semantic ranking, answer/citation and abstention checks. Relevant scores approximately 0.7482 and 0.2394; unrelated 0.1810 and 0.1564; threshold 0.5. Previous gemini-2.5-flash returned HTTP 404. Evidence is a single controlled scenario, not broad quality or production validation. No merge or public deployment performed.
+
+## PKI-016 — Pilot release candidate
+CI run 48328555139, job 148390309721, on d80449c: 34 tests passed in 1.145s; Chromium browser acceptance passed. Real provider acceptance separately recorded in PKI-015. Local pilot documentation updated to reflect evidence. Public deployment remains blocked by loopback-only WSGI runtime and absence of a validated production hosting/security configuration. No merge or deployment performed.
