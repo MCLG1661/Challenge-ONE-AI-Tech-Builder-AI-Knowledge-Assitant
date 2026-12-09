@@ -20,3 +20,7 @@ Static audit and branch creation complete. Runtime baseline, implementation and 
 
 ## Implementation update
 PR #4 opened as draft. Commits: 59b4efea (SQLite memory), b1ac0c63 (unit tests), c6388c7e (CI). No original files changed. Workflow lookup for c6388c7e returned no runs for push or pull_request; tests not yet confirmed. Project filtering is not authorization. No merge or deployment. Next gate: execute tests, then portable RAG and integration.
+
+## PKI-003
+Memory CI verified at 0fcb551: push run 48309176124 and PR run 48309186534 succeeded; job 148321493139 logs show 3 tests passed in 0.042s, Python 3.11.18. Node 20 action deprecation warning noted.
+Portable orchestration added (2e357f4), five RAG unit tests (1dd47a6), injectable FAISS/Gemini adapters (fef740f). Citation IDs are structurally validated, not semantic entailment. Threshold requires calibration. Provider execution and new CI results pending. Legacy remains untouched; no merge/deploy.
