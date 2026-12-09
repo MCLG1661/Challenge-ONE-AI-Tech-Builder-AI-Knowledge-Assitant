@@ -16,7 +16,7 @@ class TokenAuth:
         return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
     def issue(self,actor,ttl=86400):
-        if not isinstance(actor,str) or not actor.strip() or type(ttl) is not int or not 1 <= ttl <= 2592000:
+        if not isinstance(actor,str) or not actor.strip() or actor != actor.strip() or type(ttl) is not int or not 1 <= ttl <= 2592000:
             raise ValueError("Invalid credential settings")
         token = secrets.token_urlsafe(32)
         with closing(sqlite3.connect(self.path)) as db, db:
