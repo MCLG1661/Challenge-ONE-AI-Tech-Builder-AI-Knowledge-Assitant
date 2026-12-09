@@ -88,3 +88,6 @@ Created separate staging factory (f29c109), loopback Gunicorn configuration (8d2
 
 ## PKI-019
 Added Linux Gunicorn subprocess HTTP and restart persistence smoke test (870cfe4), integrated into CI (296211e). Synthetic providers only; actual staging factory with real providers, dependency lock, gateway and hosting acceptance remain pending. CI results not yet verified. No merge or deployment.
+
+## PKI-020
+CI 48330622148 job 148397813667 passed 37 tests in 1.099s, Chromium, Gunicorn 27.0.1 HTTP and restart persistence smoke. Gunicorn pinned to observed version. Added illustrative Caddy mTLS gateway config preserving application Bearer authorization; not validated or provisioned. Remaining: target dependency resolution, host sizing/provisioning, gateway validation, backups and real remote acceptance. No merge/deploy.
