@@ -1,0 +1,18 @@
+# Example only: provision DNS, client CA and client certificates before use.
+pki.example.invalid {
+    tls {
+        client_auth {
+            mode require_and_verify
+            trust_pool file {
+                pem_file /etc/caddy/pki-client-ca.pem
+            }
+        }
+    }
+    request_body {
+        max_size 256KB
+    }
+    reverse_proxy 127.0.0.1:8765
+}
+# mTLS preserves application Authorization: Bearer headers.
+# Validate Caddy version/config, certificate lifecycle and gateway rate limits
+# before exposing any remote endpoint.
