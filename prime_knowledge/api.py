@@ -48,7 +48,9 @@ def create_app(auth, governed, *, min_score, max_body=262144, limiter=None):
             return respond("400 Bad Request",{"error":"Invalid request"})
         try:
             if path=="/ask":
-                result=governed.ask(actor,data["project"],data["question"],min_score=min_score)
+                locale = environ.get("HTTP_X_PKI_LANGUAGE")
+                settings = {"language": locale} if locale in ("PT", "EN") else {}
+                result=governed.ask(actor,data["project"],data["question"],min_score=min_score,**settings)
                 return respond("200 OK",asdict(result))
             if path=="/upload":
                 governed.governance.require(actor,data["project"],"document")
