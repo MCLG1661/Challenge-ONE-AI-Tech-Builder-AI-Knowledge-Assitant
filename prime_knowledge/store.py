@@ -1,5 +1,6 @@
 """SQLite document snapshots for a trusted local operator; no pickle."""
 import hashlib
+import json
 import sqlite3
 from contextlib import closing, contextmanager
 
@@ -35,7 +36,6 @@ class DocumentStore:
         chunks = tuple(chunks)
         if not chunks or any(not isinstance(c,str) or not c.strip() for c in chunks):
             raise ValueError("Nonempty chunks required")
-        import json
         digest = hashlib.sha256(json.dumps(chunks, ensure_ascii=False).encode("utf-8")).hexdigest()
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -51,7 +51,7 @@ class DocumentStore:
                            ((doc,i,c) for i,c in enumerate(chunks,1)))
             return doc
 
-    def snapshot(self, project):
+    def snapshot(self, project, *, allowed=None):
         if not isinstance(project,str) or not project.strip() or project != project.strip():
             raise ValueError("Project required")
         with self.connection() as db:
@@ -62,4 +62,5 @@ class DocumentStore:
                 WHERE d.project=? AND d.version=(
                     SELECT MAX(v.version) FROM documents v
                     WHERE v.project=d.project AND v.name=d.name)
-                ORDER BY d.id,c.ordinal""",(project,))]
+                AND (? IS NULL OR d.id IN (SELECT value FROM json_each(?)))
+                ORDER BY d.id,c.ordinal""",(project, None if allowed is None else 1, json.dumps(allowed)))]

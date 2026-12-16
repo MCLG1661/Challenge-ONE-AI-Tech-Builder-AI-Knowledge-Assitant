@@ -8,16 +8,16 @@ class KnowledgeService:
         self.rank = rank
         self.generate = generate
 
-    def ask(self, project, question, *, min_score, k=5, language=None):
+    def ask(self, project, question, *, min_score, k=5, language=None, scope=(None, None), check=None):
         def retrieve(query, limit):
             candidates = [
                 (f"document:{r['document_id']}:{r['name']}@v{r['version']}",
                  r["ordinal"], r["text"])
-                for r in self.documents.snapshot(project)
+                for r in self.documents.snapshot(project, allowed=scope[0])
             ]
             candidates.extend(
                 (f"memory:{r['id']}:{r['kind']}:{r['source']}", 1, r["content"])
-                for r in self.memory.list_records(project)
+                for r in self.memory.list_records(project, allowed=scope[1])
             )
             if not candidates:
                 return []
@@ -28,4 +28,8 @@ class KnowledgeService:
             passages = [Passage(*c, float(s)) for c,s in zip(candidates,scores)
                         if isfinite(float(s)) and -1 <= float(s) <= 1]
             return sorted(passages, key=lambda p:p.score, reverse=True)[:limit]
-        return answer_question(question, retrieve, self.generate, min_score=min_score,k=k,language=language)
+        def generate(prompt):
+            if check:
+                check()
+            return self.generate(prompt)
+        return answer_question(question, retrieve, generate, min_score=min_score,k=k,language=language)

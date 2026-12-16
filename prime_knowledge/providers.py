@@ -35,4 +35,5 @@ def gemini_generator(client, models):
                 safe_status = status if isinstance(status, str) and status.isascii() and status.replace("_", "").isalnum() else "unknown"
                 failures.append(f"{model}: {type(exc).__name__}; HTTP {code if isinstance(code, int) else 'unknown'}; {safe_status}")
         raise RuntimeError("Gemini generation failed: " + "; ".join(failures))
+    generate.external = True
     return generate

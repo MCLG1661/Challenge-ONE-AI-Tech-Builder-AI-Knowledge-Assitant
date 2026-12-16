@@ -14,7 +14,7 @@ from .ui import with_ui
 
 def build_app(directory, rank, generate, min_score):
     p=Path(directory)
-    p.mkdir(parents=True,exist_ok=True)
+    p.mkdir(parents=True,exist_ok=True,mode=0o700)
     service=KnowledgeService(DocumentStore(p/"docs.db"),OperationalMemory(p/"memory.db"),rank,generate)
     return with_ui(create_app(TokenAuth(p/"auth.db"),GovernedService(Governance(p/"access.db"),service),min_score=min_score))
 
@@ -27,12 +27,37 @@ def main():
     boot.add_argument("owner")
     issue=sub.add_parser("issue")
     issue.add_argument("actor")
+    policy = sub.add_parser("policy", help="Trusted local operator only")
+    policy.add_argument("project")
+    policy.add_argument("owner")
+    policy.add_argument("decision", choices=["allow", "deny"])
+    policy.add_argument("purpose", choices=["read", "questions", "export"])
+    policy.add_argument("--member")
+    policy.add_argument("--kind", choices=["document", "memory"])
+    policy.add_argument("--resource", type=int)
     serve=sub.add_parser("serve")
     serve.add_argument("--port",type=int,default=8765)
     serve.add_argument("--min-score",type=float,required=True)
     args=parser.parse_args()
     p=Path(args.data)
-    p.mkdir(parents=True,exist_ok=True)
+    if args.command == "policy":
+        if not all((p/name).is_file() for name in ("access.db", "docs.db", "memory.db")):
+            parser.error("Existing pilot databases required")
+        enabled = args.decision == "allow"
+        governance = Governance(p/"access.db")
+        if args.purpose == "questions":
+            if not args.member or args.kind or args.resource is not None:
+                parser.error("questions requires only --member")
+            governance.allow_questions(args.owner, args.project, args.member, enabled)
+        else:
+            if not args.kind or not args.resource or ((args.member is None) != (args.purpose == "export")):
+                parser.error("Require --kind and --resource. Specify --member only for read")
+            service = KnowledgeService(DocumentStore(p/"docs.db"), OperationalMemory(p/"memory.db"),
+                                       None, None)
+            GovernedService(governance, service).permission(
+                args.owner, args.project, args.kind, args.resource, enabled, reader=args.member)
+        return
+    p.mkdir(parents=True,exist_ok=True,mode=0o700)
     if args.command=="bootstrap":
         Governance(p/"access.db").bootstrap(args.project,args.owner)
     elif args.command=="issue":

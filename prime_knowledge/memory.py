@@ -1,5 +1,6 @@
 """Project-scoped operational records. Local trusted operator only; not an auth boundary."""
 import sqlite3
+import json
 from contextlib import closing
 from datetime import datetime, timezone
 
@@ -31,13 +32,16 @@ class OperationalMemory:
                  datetime.now(timezone.utc).isoformat()))
             return cursor.lastrowid
 
-    def list_records(self, project, kind=None):
+    def list_records(self, project, kind=None, *, allowed=None):
         if not isinstance(project, str) or not project.strip() or project != project.strip():
             raise ValueError("Project is required")
         if kind is not None and kind not in KINDS:
             raise ValueError("Invalid record kind")
         query = "SELECT * FROM records WHERE project = ?"
         params = [project.strip()]
+        if allowed is not None:
+            query += " AND id IN (SELECT value FROM json_each(?))"
+            params.append(json.dumps(allowed))
         if kind is not None:
             query += " AND kind = ?"
             params.append(kind)
