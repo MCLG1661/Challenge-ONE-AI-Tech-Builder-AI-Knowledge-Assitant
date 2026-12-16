@@ -1,0 +1,8 @@
+[
+  ["P01","Em quanto tempo devo protocolar uma alteração?","answered",["A"]],
+  ["P02","Quem dá o aval final?","answered",["B"]],
+  ["P03","Onde faço o cadastro da solicitação?","answered",["C"]],
+  ["P04","Qual o custo do canal de registro?","insufficient",[]],
+  ["P05","Qual a multa por atraso na retenção de comprovantes?","insufficient",[]],
+  ["P06","Qual o nome pessoal do responsável pela aprovação?","insufficient",[]]
+]
