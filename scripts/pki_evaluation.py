@@ -52,7 +52,7 @@ def score(answer, expected, gold):
                     for c in answer.claims))
 
 
-def run():
+def run(*, holdout=None, ranker=lexical, generator=extract, threshold=None, mode='offline-jaccard-extractive'):
     data = FIXTURE.read_bytes()
     spec = json.loads(data)
     docs = spec["documents"]
@@ -71,12 +71,12 @@ def run():
 
         def rank(q, texts):
             seen.update(labels[t] for t in texts)
-            return lexical(q, texts)
+            return ranker(q, texts)
 
         def generate(prompt):
             payload = json.loads(prompt.split("\n", 1)[1])
             retrieved.extend(labels[e["text"]] for e in payload["evidence"])
-            return extract(payload)
+            return generator(payload)
 
         generate.external = True  # exercise export controls without a network call
         app = GovernedService(g, KnowledgeService(store, OperationalMemory(p/"memory.db"), rank, generate))
@@ -92,7 +92,7 @@ def run():
 
         def ask(q):
             retrieved.clear()
-            return app.ask("reader", "pilot", q, min_score=spec["threshold"], k=spec["k"])
+            return app.ask("reader", "pilot", q, min_score=spec["threshold"] if threshold is None else threshold, k=spec["k"])
 
         for case, question, expected, keys in spec["cases"]:
             answer = ask(question)
@@ -116,6 +116,12 @@ def run():
             extra.append(dict(id=case, expected=expected, actual=answer.status,
                               retrieved=list(retrieved), answer=answer.text,
                               correct=score(answer, expected, {docs[k] for k in keys})))
+        validation = []
+        for case, question, expected, keys in holdout or []:
+            answer = ask(question)
+            validation.append(dict(id=case, expected=expected, actual=answer.status,
+                                   retrieved=list(retrieved), answer=answer.text,
+                                   correct=score(answer, expected, {docs[k] for k in keys})))
         probe = ask("Qual o código reservado?")
         leaks = len(seen & blocked) + int(bool(probe.sources or retrieved or probe.status != "insufficient"))
     def total(key):
@@ -128,9 +134,17 @@ def run():
         recall=total("hits")/total("required"))
     passed = all(metrics[k] <= v if k in ("leaks","critical_errors") else metrics[k] >= v
                  for k,v in spec["gates"].items())
-    return dict(mode="offline-jaccard-extractive", sha256=hashlib.sha256(data).hexdigest(),
+    report = dict(mode=mode, sha256=hashlib.sha256(data).hexdigest(),
                 metrics=metrics, reference_passed=passed, rows=rows,
                 challenge_sha256=hashlib.sha256(challenge).hexdigest(), challenge=extra)
+
+    if holdout is not None:
+        report["validation"] = validation
+        report["probe"] = dict(status=probe.status, answer=probe.text,
+                               retrieved=list(retrieved), excluded_seen=sorted(seen & blocked))
+        metrics["probe_error"] = int(bool(probe.sources or retrieved or probe.status != "insufficient"))
+        metrics["leaks"] = len(seen & blocked)
+    return report
 
 
 if __name__ == "__main__":

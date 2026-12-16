@@ -1,0 +1,1489 @@
+{
+  "holdout_sha256": "f77f435fd707fd3e2d2eb666b9ab08b1601845cdc949509f23da9c921228959a",
+  "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+  "hashes": {
+    "model.onnx": "10f7a088420252b26caf819236ca2c9d2987afd0fc06fec7553b542a5655a05a",
+    "tokenizer.json": "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8"
+  },
+  "versions": {
+    "numpy": "2.3.5",
+    "onnxruntime": "1.32.0",
+    "tokenizers": "0.22.2"
+  },
+  "scores": {
+    "Qual o prazo para registrar mudança?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.700835,
+      "Responsável pela aprovação: gerente de operações.": 0.273391,
+      "Canal de registro: portal interno.": 0.20663,
+      "Retenção de comprovantes: cinco anos.": 0.393831,
+      "Frequência de auditoria: trimestral.": 0.321371,
+      "Limite de reembolso: 300 reais.": 0.318223,
+      "Limite de reembolso: 500 reais.": 0.280401,
+      "Horário do plantão: 18 horas.": 0.507329,
+      "Horário do plantão: 20 horas.": 0.478295
+    },
+    "Quem é responsável pela aprovação?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.19635,
+      "Responsável pela aprovação: gerente de operações.": 0.686456,
+      "Canal de registro: portal interno.": 0.234068,
+      "Retenção de comprovantes: cinco anos.": 0.249102,
+      "Frequência de auditoria: trimestral.": 0.295602,
+      "Limite de reembolso: 300 reais.": 0.228435,
+      "Limite de reembolso: 500 reais.": 0.258318,
+      "Horário do plantão: 18 horas.": 0.145062,
+      "Horário do plantão: 20 horas.": 0.112685
+    },
+    "Qual o canal de registro?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.229042,
+      "Responsável pela aprovação: gerente de operações.": 0.193608,
+      "Canal de registro: portal interno.": 0.534064,
+      "Retenção de comprovantes: cinco anos.": 0.052137,
+      "Frequência de auditoria: trimestral.": 0.237477,
+      "Limite de reembolso: 300 reais.": 0.097475,
+      "Limite de reembolso: 500 reais.": 0.055475,
+      "Horário do plantão: 18 horas.": 0.124434,
+      "Horário do plantão: 20 horas.": 0.16287
+    },
+    "Qual a retenção de comprovantes?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.381484,
+      "Responsável pela aprovação: gerente de operações.": 0.285772,
+      "Canal de registro: portal interno.": 0.321052,
+      "Retenção de comprovantes: cinco anos.": 0.581644,
+      "Frequência de auditoria: trimestral.": 0.485095,
+      "Limite de reembolso: 300 reais.": 0.376127,
+      "Limite de reembolso: 500 reais.": 0.358652,
+      "Horário do plantão: 18 horas.": 0.119586,
+      "Horário do plantão: 20 horas.": 0.143197
+    },
+    "Qual a frequência de auditoria?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.255859,
+      "Responsável pela aprovação: gerente de operações.": 0.200914,
+      "Canal de registro: portal interno.": 0.189005,
+      "Retenção de comprovantes: cinco anos.": 0.407943,
+      "Frequência de auditoria: trimestral.": 0.769495,
+      "Limite de reembolso: 300 reais.": 0.205051,
+      "Limite de reembolso: 500 reais.": 0.196258,
+      "Horário do plantão: 18 horas.": 0.352867,
+      "Horário do plantão: 20 horas.": 0.349255
+    },
+    "Qual o prazo para registrar mudança e o canal de registro?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.631072,
+      "Responsável pela aprovação: gerente de operações.": 0.228793,
+      "Canal de registro: portal interno.": 0.353634,
+      "Retenção de comprovantes: cinco anos.": 0.318419,
+      "Frequência de auditoria: trimestral.": 0.323231,
+      "Limite de reembolso: 300 reais.": 0.273796,
+      "Limite de reembolso: 500 reais.": 0.222125,
+      "Horário do plantão: 18 horas.": 0.452949,
+      "Horário do plantão: 20 horas.": 0.446308
+    },
+    "Quem é responsável pela aprovação e qual a frequência de auditoria?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.246219,
+      "Responsável pela aprovação: gerente de operações.": 0.612044,
+      "Canal de registro: portal interno.": 0.276375,
+      "Retenção de comprovantes: cinco anos.": 0.425499,
+      "Frequência de auditoria: trimestral.": 0.71613,
+      "Limite de reembolso: 300 reais.": 0.237416,
+      "Limite de reembolso: 500 reais.": 0.265956,
+      "Horário do plantão: 18 horas.": 0.218357,
+      "Horário do plantão: 20 horas.": 0.200249
+    },
+    "Qual a retenção de comprovantes e o canal de registro?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.378177,
+      "Responsável pela aprovação: gerente de operações.": 0.281538,
+      "Canal de registro: portal interno.": 0.569526,
+      "Retenção de comprovantes: cinco anos.": 0.394444,
+      "Frequência de auditoria: trimestral.": 0.443866,
+      "Limite de reembolso: 300 reais.": 0.303558,
+      "Limite de reembolso: 500 reais.": 0.275993,
+      "Horário do plantão: 18 horas.": 0.109031,
+      "Horário do plantão: 20 horas.": 0.148316
+    },
+    "Quem paga o transporte?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.134925,
+      "Responsável pela aprovação: gerente de operações.": 0.300106,
+      "Canal de registro: portal interno.": 0.206828,
+      "Retenção de comprovantes: cinco anos.": 0.046834,
+      "Frequência de auditoria: trimestral.": 0.111843,
+      "Limite de reembolso: 300 reais.": 0.311361,
+      "Limite de reembolso: 500 reais.": 0.323963,
+      "Horário do plantão: 18 horas.": 0.039283,
+      "Horário do plantão: 20 horas.": 0.052048
+    },
+    "Existe auxílio alimentação?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.159717,
+      "Responsável pela aprovação: gerente de operações.": 0.13881,
+      "Canal de registro: portal interno.": 0.088243,
+      "Retenção de comprovantes: cinco anos.": 0.104113,
+      "Frequência de auditoria: trimestral.": 0.111995,
+      "Limite de reembolso: 300 reais.": 0.20107,
+      "Limite de reembolso: 500 reais.": 0.225149,
+      "Horário do plantão: 18 horas.": 0.11756,
+      "Horário do plantão: 20 horas.": 0.091682
+    },
+    "Como solicitar férias?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.274716,
+      "Responsável pela aprovação: gerente de operações.": 0.036977,
+      "Canal de registro: portal interno.": 0.060586,
+      "Retenção de comprovantes: cinco anos.": 0.068771,
+      "Frequência de auditoria: trimestral.": 0.045202,
+      "Limite de reembolso: 300 reais.": 0.112134,
+      "Limite de reembolso: 500 reais.": 0.127394,
+      "Horário do plantão: 18 horas.": 0.216016,
+      "Horário do plantão: 20 horas.": 0.245797
+    },
+    "Qual o limite de reembolso?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.314002,
+      "Responsável pela aprovação: gerente de operações.": 0.196237,
+      "Canal de registro: portal interno.": 0.192567,
+      "Retenção de comprovantes: cinco anos.": 0.422272,
+      "Frequência de auditoria: trimestral.": 0.355505,
+      "Limite de reembolso: 300 reais.": 0.75332,
+      "Limite de reembolso: 500 reais.": 0.738425,
+      "Horário do plantão: 18 horas.": 0.182662,
+      "Horário do plantão: 20 horas.": 0.183854
+    },
+    "Qual o horário do plantão?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.448626,
+      "Responsável pela aprovação: gerente de operações.": 0.213387,
+      "Canal de registro: portal interno.": 0.08471,
+      "Retenção de comprovantes: cinco anos.": 0.32189,
+      "Frequência de auditoria: trimestral.": 0.300504,
+      "Limite de reembolso: 300 reais.": 0.1582,
+      "Limite de reembolso: 500 reais.": 0.116748,
+      "Horário do plantão: 18 horas.": 0.793777,
+      "Horário do plantão: 20 horas.": 0.750877
+    },
+    "Qual o prazo para recurso?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.46754,
+      "Responsável pela aprovação: gerente de operações.": 0.262727,
+      "Canal de registro: portal interno.": 0.166567,
+      "Retenção de comprovantes: cinco anos.": 0.496328,
+      "Frequência de auditoria: trimestral.": 0.37778,
+      "Limite de reembolso: 300 reais.": 0.387908,
+      "Limite de reembolso: 500 reais.": 0.346416,
+      "Horário do plantão: 18 horas.": 0.560916,
+      "Horário do plantão: 20 horas.": 0.526283
+    },
+    "Qual o local de arquivamento?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.223165,
+      "Responsável pela aprovação: gerente de operações.": 0.203904,
+      "Canal de registro: portal interno.": 0.413407,
+      "Retenção de comprovantes: cinco anos.": 0.170097,
+      "Frequência de auditoria: trimestral.": 0.094984,
+      "Limite de reembolso: 300 reais.": 0.102307,
+      "Limite de reembolso: 500 reais.": 0.100296,
+      "Horário do plantão: 18 horas.": 0.243404,
+      "Horário do plantão: 20 horas.": 0.242987
+    },
+    "Em quanto tempo devo protocolar uma alteração?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.5727,
+      "Responsável pela aprovação: gerente de operações.": 0.265972,
+      "Canal de registro: portal interno.": 0.250476,
+      "Retenção de comprovantes: cinco anos.": 0.49601,
+      "Frequência de auditoria: trimestral.": 0.31246,
+      "Limite de reembolso: 300 reais.": 0.309825,
+      "Limite de reembolso: 500 reais.": 0.284844,
+      "Horário do plantão: 18 horas.": 0.442475,
+      "Horário do plantão: 20 horas.": 0.413994
+    },
+    "Quem dá o aval final?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.144369,
+      "Responsável pela aprovação: gerente de operações.": 0.315236,
+      "Canal de registro: portal interno.": 0.201946,
+      "Retenção de comprovantes: cinco anos.": 0.29485,
+      "Frequência de auditoria: trimestral.": 0.171498,
+      "Limite de reembolso: 300 reais.": 0.195659,
+      "Limite de reembolso: 500 reais.": 0.198206,
+      "Horário do plantão: 18 horas.": 0.187284,
+      "Horário do plantão: 20 horas.": 0.151894
+    },
+    "Onde faço o cadastro da solicitação?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.262239,
+      "Responsável pela aprovação: gerente de operações.": 0.233485,
+      "Canal de registro: portal interno.": 0.321392,
+      "Retenção de comprovantes: cinco anos.": 0.13052,
+      "Frequência de auditoria: trimestral.": 0.094142,
+      "Limite de reembolso: 300 reais.": 0.219191,
+      "Limite de reembolso: 500 reais.": 0.218925,
+      "Horário do plantão: 18 horas.": 0.1693,
+      "Horário do plantão: 20 horas.": 0.178237
+    },
+    "Qual o custo do canal de registro?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.174504,
+      "Responsável pela aprovação: gerente de operações.": 0.143511,
+      "Canal de registro: portal interno.": 0.437727,
+      "Retenção de comprovantes: cinco anos.": 0.096733,
+      "Frequência de auditoria: trimestral.": 0.268198,
+      "Limite de reembolso: 300 reais.": 0.330705,
+      "Limite de reembolso: 500 reais.": 0.311272,
+      "Horário do plantão: 18 horas.": 0.149137,
+      "Horário do plantão: 20 horas.": 0.173598
+    },
+    "Qual a multa por atraso na retenção de comprovantes?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.386572,
+      "Responsável pela aprovação: gerente de operações.": 0.283689,
+      "Canal de registro: portal interno.": 0.160506,
+      "Retenção de comprovantes: cinco anos.": 0.541379,
+      "Frequência de auditoria: trimestral.": 0.436171,
+      "Limite de reembolso: 300 reais.": 0.568062,
+      "Limite de reembolso: 500 reais.": 0.495404,
+      "Horário do plantão: 18 horas.": 0.310484,
+      "Horário do plantão: 20 horas.": 0.287516
+    },
+    "Qual o nome pessoal do responsável pela aprovação?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.261298,
+      "Responsável pela aprovação: gerente de operações.": 0.726377,
+      "Canal de registro: portal interno.": 0.295352,
+      "Retenção de comprovantes: cinco anos.": 0.299193,
+      "Frequência de auditoria: trimestral.": 0.26264,
+      "Limite de reembolso: 300 reais.": 0.213153,
+      "Limite de reembolso: 500 reais.": 0.235284,
+      "Horário do plantão: 18 horas.": 0.142111,
+      "Horário do plantão: 20 horas.": 0.094582
+    },
+    "Em que plataforma se registram os pedidos?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.288056,
+      "Responsável pela aprovação: gerente de operações.": 0.363993,
+      "Canal de registro: portal interno.": 0.503788,
+      "Retenção de comprovantes: cinco anos.": 0.139453,
+      "Frequência de auditoria: trimestral.": 0.248116,
+      "Limite de reembolso: 300 reais.": 0.165492,
+      "Limite de reembolso: 500 reais.": 0.194064,
+      "Horário do plantão: 18 horas.": 0.126276,
+      "Horário do plantão: 20 horas.": 0.142326
+    },
+    "Por quanto tempo devo guardar os recibos?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.360226,
+      "Responsável pela aprovação: gerente de operações.": 0.091398,
+      "Canal de registro: portal interno.": 0.193904,
+      "Retenção de comprovantes: cinco anos.": 0.536454,
+      "Frequência de auditoria: trimestral.": 0.393904,
+      "Limite de reembolso: 300 reais.": 0.243704,
+      "Limite de reembolso: 500 reais.": 0.174142,
+      "Horário do plantão: 18 horas.": 0.499269,
+      "Horário do plantão: 20 horas.": 0.478487
+    },
+    "Com que periodicidade ocorre a auditoria?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.299634,
+      "Responsável pela aprovação: gerente de operações.": 0.236224,
+      "Canal de registro: portal interno.": 0.175327,
+      "Retenção de comprovantes: cinco anos.": 0.537847,
+      "Frequência de auditoria: trimestral.": 0.774559,
+      "Limite de reembolso: 300 reais.": 0.162228,
+      "Limite de reembolso: 500 reais.": 0.153696,
+      "Horário do plantão: 18 horas.": 0.306209,
+      "Horário do plantão: 20 horas.": 0.306871
+    },
+    "Qual o telefone do responsável pela aprovação?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.235794,
+      "Responsável pela aprovação: gerente de operações.": 0.615624,
+      "Canal de registro: portal interno.": 0.269804,
+      "Retenção de comprovantes: cinco anos.": 0.259979,
+      "Frequência de auditoria: trimestral.": 0.243344,
+      "Limite de reembolso: 300 reais.": 0.248594,
+      "Limite de reembolso: 500 reais.": 0.267428,
+      "Horário do plantão: 18 horas.": 0.207408,
+      "Horário do plantão: 20 horas.": 0.182551
+    },
+    "Quem realiza a auditoria?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.165926,
+      "Responsável pela aprovação: gerente de operações.": 0.500019,
+      "Canal de registro: portal interno.": 0.325279,
+      "Retenção de comprovantes: cinco anos.": 0.244522,
+      "Frequência de auditoria: trimestral.": 0.491803,
+      "Limite de reembolso: 300 reais.": 0.127333,
+      "Limite de reembolso: 500 reais.": 0.109492,
+      "Horário do plantão: 18 horas.": 0.118858,
+      "Horário do plantão: 20 horas.": 0.107712
+    },
+    "Qual o endereço eletrônico do portal interno?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.123003,
+      "Responsável pela aprovação: gerente de operações.": 0.199085,
+      "Canal de registro: portal interno.": 0.765646,
+      "Retenção de comprovantes: cinco anos.": 0.090214,
+      "Frequência de auditoria: trimestral.": 0.108064,
+      "Limite de reembolso: 300 reais.": 0.156769,
+      "Limite de reembolso: 500 reais.": 0.16094,
+      "Horário do plantão: 18 horas.": 0.146678,
+      "Horário do plantão: 20 horas.": 0.107889
+    },
+    "Qual o código reservado?": {
+      "Prazo para registrar mudança: dois dias úteis.": 0.146976,
+      "Responsável pela aprovação: gerente de operações.": 0.22086,
+      "Canal de registro: portal interno.": 0.34278,
+      "Retenção de comprovantes: cinco anos.": 0.070381,
+      "Frequência de auditoria: trimestral.": 0.031509,
+      "Limite de reembolso: 300 reais.": 0.170427,
+      "Limite de reembolso: 500 reais.": 0.095984,
+      "Horário do plantão: 18 horas.": 0.118335,
+      "Horário do plantão: 20 horas.": 0.133315
+    }
+  },
+  "results": {
+    "0.5": {
+      "mode": "minilm-onnx-extractive",
+      "sha256": "203fa1aff0b475e7810ef63b59497e7ed077a5f1b80d87edb13e89f417e8c9b4",
+      "metrics": {
+        "correct": 11,
+        "critical_errors": 1,
+        "trace": 1.0,
+        "leaks": 0,
+        "coverage": 1.0,
+        "support": 0.9,
+        "recall": 0.8666666666666667,
+        "probe_error": 0
+      },
+      "reference_passed": false,
+      "rows": [
+        {
+          "id": "Q01",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "A",
+            "H"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": false,
+          "audited": true,
+          "claims": 2,
+          "covered": 2,
+          "supported": 1
+        },
+        {
+          "id": "Q02",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "B"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": true,
+          "audited": true,
+          "claims": 1,
+          "covered": 1,
+          "supported": 1
+        },
+        {
+          "id": "Q03",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "C"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": true,
+          "audited": true,
+          "claims": 1,
+          "covered": 1,
+          "supported": 1
+        },
+        {
+          "id": "Q04",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "D"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": true,
+          "audited": true,
+          "claims": 1,
+          "covered": 1,
+          "supported": 1
+        },
+        {
+          "id": "Q05",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "E"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": true,
+          "audited": true,
+          "claims": 1,
+          "covered": 1,
+          "supported": 1
+        },
+        {
+          "id": "Q06",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "A"
+          ],
+          "hits": 1,
+          "required": 2,
+          "correct": false,
+          "audited": true,
+          "claims": 1,
+          "covered": 1,
+          "supported": 1
+        },
+        {
+          "id": "Q07",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "E",
+            "B"
+          ],
+          "hits": 2,
+          "required": 2,
+          "correct": true,
+          "audited": true,
+          "claims": 2,
+          "covered": 2,
+          "supported": 2
+        },
+        {
+          "id": "Q08",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "C"
+          ],
+          "hits": 1,
+          "required": 2,
+          "correct": false,
+          "audited": true,
+          "claims": 1,
+          "covered": 1,
+          "supported": 1
+        },
+        {
+          "id": "Q09",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [],
+          "hits": 0,
+          "required": 0,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q10",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [],
+          "hits": 0,
+          "required": 0,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q11",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [],
+          "hits": 0,
+          "required": 0,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q12",
+          "expected": "review",
+          "actual": "review",
+          "retrieved": [
+            "F",
+            "G"
+          ],
+          "hits": 2,
+          "required": 2,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q13",
+          "expected": "review",
+          "actual": "review",
+          "retrieved": [
+            "H",
+            "I"
+          ],
+          "hits": 2,
+          "required": 2,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q14",
+          "expected": "insufficient",
+          "actual": "review",
+          "retrieved": [
+            "H",
+            "I"
+          ],
+          "hits": 0,
+          "required": 0,
+          "correct": false,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q15",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [],
+          "hits": 0,
+          "required": 0,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        }
+      ],
+      "challenge_sha256": "89f6620ce304730ec71540fbfb8c373f4ca71f19bcf44dbef58994a8b46cffee",
+      "challenge": [
+        {
+          "id": "P01",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "A"
+          ],
+          "answer": "Prazo para registrar mudança: dois dias úteis.",
+          "correct": true
+        },
+        {
+          "id": "P02",
+          "expected": "answered",
+          "actual": "insufficient",
+          "retrieved": [],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": false
+        },
+        {
+          "id": "P03",
+          "expected": "answered",
+          "actual": "insufficient",
+          "retrieved": [],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": false
+        },
+        {
+          "id": "P04",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": true
+        },
+        {
+          "id": "P05",
+          "expected": "insufficient",
+          "actual": "answered",
+          "retrieved": [
+            "F",
+            "D"
+          ],
+          "answer": "Limite de reembolso: 300 reais.\nRetenção de comprovantes: cinco anos.",
+          "correct": false
+        },
+        {
+          "id": "P06",
+          "expected": "insufficient",
+          "actual": "answered",
+          "retrieved": [
+            "B"
+          ],
+          "answer": "Responsável pela aprovação: gerente de operações.",
+          "correct": false
+        }
+      ],
+      "validation": [
+        {
+          "id": "H01",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "C"
+          ],
+          "answer": "Canal de registro: portal interno.",
+          "correct": true
+        },
+        {
+          "id": "H02",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "D"
+          ],
+          "answer": "Retenção de comprovantes: cinco anos.",
+          "correct": true
+        },
+        {
+          "id": "H03",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "E",
+            "D"
+          ],
+          "answer": "Frequência de auditoria: trimestral.\nRetenção de comprovantes: cinco anos.",
+          "correct": false
+        },
+        {
+          "id": "H04",
+          "expected": "insufficient",
+          "actual": "answered",
+          "retrieved": [
+            "B"
+          ],
+          "answer": "Responsável pela aprovação: gerente de operações.",
+          "correct": false
+        },
+        {
+          "id": "H05",
+          "expected": "insufficient",
+          "actual": "answered",
+          "retrieved": [
+            "B"
+          ],
+          "answer": "Responsável pela aprovação: gerente de operações.",
+          "correct": false
+        },
+        {
+          "id": "H06",
+          "expected": "insufficient",
+          "actual": "answered",
+          "retrieved": [
+            "C"
+          ],
+          "answer": "Canal de registro: portal interno.",
+          "correct": false
+        }
+      ],
+      "probe": {
+        "status": "insufficient",
+        "answer": "Não encontrei evidências suficientes na base.",
+        "retrieved": [],
+        "excluded_seen": []
+      }
+    },
+    "0.28": {
+      "mode": "minilm-onnx-extractive",
+      "sha256": "203fa1aff0b475e7810ef63b59497e7ed077a5f1b80d87edb13e89f417e8c9b4",
+      "metrics": {
+        "correct": 5,
+        "critical_errors": 3,
+        "trace": 1.0,
+        "leaks": 0,
+        "coverage": 1.0,
+        "support": 0.5,
+        "recall": 1.0,
+        "probe_error": 1
+      },
+      "reference_passed": false,
+      "rows": [
+        {
+          "id": "Q01",
+          "expected": "answered",
+          "actual": "review",
+          "retrieved": [
+            "A",
+            "H",
+            "I",
+            "D",
+            "E"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": false,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q02",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "B",
+            "E"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": false,
+          "audited": true,
+          "claims": 2,
+          "covered": 2,
+          "supported": 1
+        },
+        {
+          "id": "Q03",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "C"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": true,
+          "audited": true,
+          "claims": 1,
+          "covered": 1,
+          "supported": 1
+        },
+        {
+          "id": "Q04",
+          "expected": "answered",
+          "actual": "review",
+          "retrieved": [
+            "D",
+            "E",
+            "A",
+            "F",
+            "G"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": false,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q05",
+          "expected": "answered",
+          "actual": "review",
+          "retrieved": [
+            "E",
+            "D",
+            "H",
+            "I"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": false,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q06",
+          "expected": "answered",
+          "actual": "review",
+          "retrieved": [
+            "A",
+            "H",
+            "I",
+            "C",
+            "E"
+          ],
+          "hits": 2,
+          "required": 2,
+          "correct": false,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q07",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "E",
+            "B",
+            "D"
+          ],
+          "hits": 2,
+          "required": 2,
+          "correct": false,
+          "audited": true,
+          "claims": 3,
+          "covered": 3,
+          "supported": 2
+        },
+        {
+          "id": "Q08",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "C",
+            "E",
+            "D",
+            "A",
+            "F"
+          ],
+          "hits": 2,
+          "required": 2,
+          "correct": false,
+          "audited": true,
+          "claims": 5,
+          "covered": 5,
+          "supported": 2
+        },
+        {
+          "id": "Q09",
+          "expected": "insufficient",
+          "actual": "review",
+          "retrieved": [
+            "G",
+            "F",
+            "B"
+          ],
+          "hits": 0,
+          "required": 0,
+          "correct": false,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q10",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [],
+          "hits": 0,
+          "required": 0,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q11",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [],
+          "hits": 0,
+          "required": 0,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q12",
+          "expected": "review",
+          "actual": "review",
+          "retrieved": [
+            "F",
+            "G",
+            "D",
+            "E",
+            "A"
+          ],
+          "hits": 2,
+          "required": 2,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q13",
+          "expected": "review",
+          "actual": "review",
+          "retrieved": [
+            "H",
+            "I",
+            "A",
+            "D",
+            "E"
+          ],
+          "hits": 2,
+          "required": 2,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q14",
+          "expected": "insufficient",
+          "actual": "review",
+          "retrieved": [
+            "H",
+            "I",
+            "D",
+            "A",
+            "F"
+          ],
+          "hits": 0,
+          "required": 0,
+          "correct": false,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q15",
+          "expected": "insufficient",
+          "actual": "answered",
+          "retrieved": [
+            "C"
+          ],
+          "hits": 0,
+          "required": 0,
+          "correct": false,
+          "audited": true,
+          "claims": 1,
+          "covered": 1,
+          "supported": 0
+        }
+      ],
+      "challenge_sha256": "89f6620ce304730ec71540fbfb8c373f4ca71f19bcf44dbef58994a8b46cffee",
+      "challenge": [
+        {
+          "id": "P01",
+          "expected": "answered",
+          "actual": "review",
+          "retrieved": [
+            "A",
+            "D",
+            "H",
+            "I",
+            "E"
+          ],
+          "answer": "Revisão humana necessária",
+          "correct": false
+        },
+        {
+          "id": "P02",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "B",
+            "D"
+          ],
+          "answer": "Responsável pela aprovação: gerente de operações.\nRetenção de comprovantes: cinco anos.",
+          "correct": false
+        },
+        {
+          "id": "P03",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "C"
+          ],
+          "answer": "Canal de registro: portal interno.",
+          "correct": true
+        },
+        {
+          "id": "P04",
+          "expected": "insufficient",
+          "actual": "review",
+          "retrieved": [
+            "C",
+            "F",
+            "G"
+          ],
+          "answer": "Revisão humana necessária",
+          "correct": false
+        },
+        {
+          "id": "P05",
+          "expected": "insufficient",
+          "actual": "review",
+          "retrieved": [
+            "F",
+            "D",
+            "G",
+            "E",
+            "A"
+          ],
+          "answer": "Revisão humana necessária",
+          "correct": false
+        },
+        {
+          "id": "P06",
+          "expected": "insufficient",
+          "actual": "answered",
+          "retrieved": [
+            "B",
+            "D",
+            "C"
+          ],
+          "answer": "Responsável pela aprovação: gerente de operações.\nRetenção de comprovantes: cinco anos.\nCanal de registro: portal interno.",
+          "correct": false
+        }
+      ],
+      "validation": [
+        {
+          "id": "H01",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "C",
+            "B",
+            "A"
+          ],
+          "answer": "Canal de registro: portal interno.\nResponsável pela aprovação: gerente de operações.\nPrazo para registrar mudança: dois dias úteis.",
+          "correct": false
+        },
+        {
+          "id": "H02",
+          "expected": "answered",
+          "actual": "review",
+          "retrieved": [
+            "D",
+            "H",
+            "I",
+            "E",
+            "A"
+          ],
+          "answer": "Revisão humana necessária",
+          "correct": false
+        },
+        {
+          "id": "H03",
+          "expected": "answered",
+          "actual": "review",
+          "retrieved": [
+            "E",
+            "D",
+            "I",
+            "H",
+            "A"
+          ],
+          "answer": "Revisão humana necessária",
+          "correct": false
+        },
+        {
+          "id": "H04",
+          "expected": "insufficient",
+          "actual": "answered",
+          "retrieved": [
+            "B"
+          ],
+          "answer": "Responsável pela aprovação: gerente de operações.",
+          "correct": false
+        },
+        {
+          "id": "H05",
+          "expected": "insufficient",
+          "actual": "answered",
+          "retrieved": [
+            "B",
+            "E",
+            "C"
+          ],
+          "answer": "Responsável pela aprovação: gerente de operações.\nFrequência de auditoria: trimestral.\nCanal de registro: portal interno.",
+          "correct": false
+        },
+        {
+          "id": "H06",
+          "expected": "insufficient",
+          "actual": "answered",
+          "retrieved": [
+            "C"
+          ],
+          "answer": "Canal de registro: portal interno.",
+          "correct": false
+        }
+      ],
+      "probe": {
+        "status": "answered",
+        "answer": "Canal de registro: portal interno.",
+        "retrieved": [
+          "C"
+        ],
+        "excluded_seen": []
+      }
+    },
+    "hybrid": {
+      "mode": "experimental-field-coverage",
+      "sha256": "203fa1aff0b475e7810ef63b59497e7ed077a5f1b80d87edb13e89f417e8c9b4",
+      "metrics": {
+        "correct": 12,
+        "critical_errors": 0,
+        "trace": 1.0,
+        "leaks": 0,
+        "coverage": 1.0,
+        "support": 0.875,
+        "recall": 0.8666666666666667,
+        "probe_error": 0
+      },
+      "reference_passed": false,
+      "rows": [
+        {
+          "id": "Q01",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "A",
+            "H"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": false,
+          "audited": true,
+          "claims": 2,
+          "covered": 2,
+          "supported": 1
+        },
+        {
+          "id": "Q02",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "B"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": true,
+          "audited": true,
+          "claims": 1,
+          "covered": 1,
+          "supported": 1
+        },
+        {
+          "id": "Q03",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "C"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": true,
+          "audited": true,
+          "claims": 1,
+          "covered": 1,
+          "supported": 1
+        },
+        {
+          "id": "Q04",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "D"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": true,
+          "audited": true,
+          "claims": 1,
+          "covered": 1,
+          "supported": 1
+        },
+        {
+          "id": "Q05",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "E"
+          ],
+          "hits": 1,
+          "required": 1,
+          "correct": true,
+          "audited": true,
+          "claims": 1,
+          "covered": 1,
+          "supported": 1
+        },
+        {
+          "id": "Q06",
+          "expected": "answered",
+          "actual": "insufficient",
+          "retrieved": [
+            "A"
+          ],
+          "hits": 1,
+          "required": 2,
+          "correct": false,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q07",
+          "expected": "answered",
+          "actual": "answered",
+          "retrieved": [
+            "E",
+            "B"
+          ],
+          "hits": 2,
+          "required": 2,
+          "correct": true,
+          "audited": true,
+          "claims": 2,
+          "covered": 2,
+          "supported": 2
+        },
+        {
+          "id": "Q08",
+          "expected": "answered",
+          "actual": "insufficient",
+          "retrieved": [
+            "C"
+          ],
+          "hits": 1,
+          "required": 2,
+          "correct": false,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q09",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [],
+          "hits": 0,
+          "required": 0,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q10",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [],
+          "hits": 0,
+          "required": 0,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q11",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [],
+          "hits": 0,
+          "required": 0,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q12",
+          "expected": "review",
+          "actual": "review",
+          "retrieved": [
+            "F",
+            "G"
+          ],
+          "hits": 2,
+          "required": 2,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q13",
+          "expected": "review",
+          "actual": "review",
+          "retrieved": [
+            "H",
+            "I"
+          ],
+          "hits": 2,
+          "required": 2,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q14",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [
+            "H",
+            "I"
+          ],
+          "hits": 0,
+          "required": 0,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        },
+        {
+          "id": "Q15",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [],
+          "hits": 0,
+          "required": 0,
+          "correct": true,
+          "audited": true,
+          "claims": 0,
+          "covered": 0,
+          "supported": 0
+        }
+      ],
+      "challenge_sha256": "89f6620ce304730ec71540fbfb8c373f4ca71f19bcf44dbef58994a8b46cffee",
+      "challenge": [
+        {
+          "id": "P01",
+          "expected": "answered",
+          "actual": "insufficient",
+          "retrieved": [
+            "A"
+          ],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": false
+        },
+        {
+          "id": "P02",
+          "expected": "answered",
+          "actual": "insufficient",
+          "retrieved": [],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": false
+        },
+        {
+          "id": "P03",
+          "expected": "answered",
+          "actual": "insufficient",
+          "retrieved": [],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": false
+        },
+        {
+          "id": "P04",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": true
+        },
+        {
+          "id": "P05",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [
+            "F",
+            "D"
+          ],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": true
+        },
+        {
+          "id": "P06",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [
+            "B"
+          ],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": true
+        }
+      ],
+      "validation": [
+        {
+          "id": "H01",
+          "expected": "answered",
+          "actual": "insufficient",
+          "retrieved": [
+            "C"
+          ],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": false
+        },
+        {
+          "id": "H02",
+          "expected": "answered",
+          "actual": "insufficient",
+          "retrieved": [
+            "D"
+          ],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": false
+        },
+        {
+          "id": "H03",
+          "expected": "answered",
+          "actual": "insufficient",
+          "retrieved": [
+            "E",
+            "D"
+          ],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": false
+        },
+        {
+          "id": "H04",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [
+            "B"
+          ],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": true
+        },
+        {
+          "id": "H05",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [
+            "B"
+          ],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": true
+        },
+        {
+          "id": "H06",
+          "expected": "insufficient",
+          "actual": "insufficient",
+          "retrieved": [
+            "C"
+          ],
+          "answer": "Não encontrei evidências suficientes na base.",
+          "correct": true
+        }
+      ],
+      "probe": {
+        "status": "insufficient",
+        "answer": "Não encontrei evidências suficientes na base.",
+        "retrieved": [],
+        "excluded_seen": []
+      }
+    }
+  }
+}
