@@ -38,8 +38,12 @@ def main():
                     expect(page.locator("#result")).to_contain_text("Synthetic policy")
                     expect(page.locator("#result")).to_contain_text("document:")
                     page.locator("#project").fill("unauthorized")
-                    page.locator("#ask").click()
-                    expect(page.locator("#result")).to_contain_text("Access denied")
+                    for language, message in (("PT", "Acesso negado"), ("EN", "Access denied")):
+                        page.locator("#locale").select_option(language)
+                        with page.expect_response(lambda r: r.url.endswith("/ask")) as denial:
+                            page.locator("#ask").click()
+                        assert denial.value.status == 403
+                        expect(page.locator("#result")).to_contain_text(message)
                     browser.close()
                 print("Browser acceptance passed")
             finally:
