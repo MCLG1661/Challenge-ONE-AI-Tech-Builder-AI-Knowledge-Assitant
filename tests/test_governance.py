@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock
+from prime_knowledge.rag import Answer
 from prime_knowledge.governance import Governance, GovernedService
 
 class GovernanceTests(unittest.TestCase):
@@ -15,6 +16,8 @@ class GovernanceTests(unittest.TestCase):
         self.g.bootstrap("A","alice")
         self.g.bootstrap("B","bob")
         self.backend = Mock()
+        self.backend.documents.policy.return_value = None
+        self.backend.ask.return_value = Answer("", (), "insufficient")
         self.s = GovernedService(self.g,self.backend)
 
     def test_cross_project_denied(self):

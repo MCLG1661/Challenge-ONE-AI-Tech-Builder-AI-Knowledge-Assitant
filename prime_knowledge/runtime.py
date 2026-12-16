@@ -35,11 +35,46 @@ def main():
     policy.add_argument("--member")
     policy.add_argument("--kind", choices=["document", "memory"])
     policy.add_argument("--resource", type=int)
+    lifecycle = sub.add_parser("lifecycle")
+    lifecycle.add_argument("project")
+    lifecycle.add_argument("owner")
+    lifecycle.add_argument("action", choices=["control", "approve", "revoke"])
+    lifecycle.add_argument("--doc", type=int)
+    lifecycle.add_argument("--starts", type=int)
+    lifecycle.add_argument("--ends", type=int)
+    rule = sub.add_parser("sensitive")
+    rule.add_argument("project")
+    rule.add_argument("owner")
+    rule.add_argument("phrase")
+    queue = sub.add_parser("pending")
+    queue.add_argument("project")
+    queue.add_argument("owner")
+    review = sub.add_parser("review")
+    review.add_argument("project")
+    review.add_argument("owner")
+    review.add_argument("trace")
+    review.add_argument("decision", choices=["approved", "rejected", "corrected"])
     serve=sub.add_parser("serve")
     serve.add_argument("--port",type=int,default=8765)
     serve.add_argument("--min-score",type=float,required=True)
     args=parser.parse_args()
     p=Path(args.data)
+    if args.command in ("lifecycle", "review", "sensitive", "pending"):
+        if not all((p/name).is_file() for name in ("access.db", "docs.db")):
+            parser.error("Existing pilot required")
+        governance = Governance(p/"access.db")
+        if args.command == "pending":
+            import json
+            print(json.dumps(governance.pending(args.owner, args.project)))
+        elif args.command == "review":
+            governance.decide(args.owner, args.project, args.trace, args.decision)
+        elif args.command == "sensitive":
+            governance.refer_phrase(args.owner, args.project, args.phrase)
+        else:
+            governance.require(args.owner, args.project, "grant")
+            DocumentStore(p/"docs.db").transition(args.project, args.owner, args.action,
+                                                   args.doc, args.starts, args.ends)
+        return
     if args.command == "policy":
         if not all((p/name).is_file() for name in ("access.db", "docs.db", "memory.db")):
             parser.error("Existing pilot databases required")

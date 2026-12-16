@@ -8,7 +8,7 @@ class KnowledgeService:
         self.rank = rank
         self.generate = generate
 
-    def ask(self, project, question, *, min_score, k=5, language=None, scope=(None, None), check=None):
+    def ask(self, project, question, *, min_score, k=5, language=None, scope=(None, None), check=None, strict=False):
         def retrieve(query, limit):
             candidates = [
                 (f"document:{r['document_id']}:{r['name']}@v{r['version']}",
@@ -32,4 +32,4 @@ class KnowledgeService:
             if check:
                 check()
             return self.generate(prompt)
-        return answer_question(question, retrieve, generate, min_score=min_score,k=k,language=language)
+        return answer_question(question, retrieve, generate, min_score=min_score,k=k,language=language,strict=strict)

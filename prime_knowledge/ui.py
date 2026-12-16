@@ -78,7 +78,7 @@ async function send(path,data){
  const errors={'Invalid credentials':'Credenciais inválidas','Rate limit exceeded':'Limite de solicitações excedido','Invalid request':'Solicitação inválida','Access denied':'Acesso negado','Invalid data':'Dados inválidos','Operation failed':'Falha na operação','Body too large':'Conteúdo muito grande'};
  out.textContent=errors[result.error] || result.error;
  }else if(path==='/ask' && result.sources && locale.value==='PT'){
- out.textContent=JSON.stringify({Resposta:result.text,Fontes:result.sources.map(s=>({Fonte:s.source,Trecho:s.chunk,Texto:s.text,Pontuação:s.score})),Estado:result.status==='answered'?'Respondida':'Evidência insuficiente'},null,2);
+ out.textContent=JSON.stringify({Consulta:result.trace,Resposta:result.text,Afirmações:result.claims,Fontes:result.sources.map(s=>({Fonte:s.source,Trecho:s.chunk,Texto:s.text,Pontuação:s.score})),Estado:result.status==='answered'?'Respondida':result.status==='review'?'Revisão humana necessária':'Evidência insuficiente'},null,2);
  }else out.textContent=JSON.stringify(result,null,2);
  }catch(e){out.textContent=tr('Falha de comunicação.','Communication failed.');}
 }
