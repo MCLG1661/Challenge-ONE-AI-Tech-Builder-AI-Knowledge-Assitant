@@ -52,7 +52,7 @@ def score(answer, expected, gold):
                     for c in answer.claims))
 
 
-def run(*, holdout=None, ranker=lexical, generator=extract, threshold=None, mode='offline-jaccard-extractive'):
+def run(*, holdout=None, selector=None, ranker=lexical, generator=extract, threshold=None, mode='offline-jaccard-extractive'):
     data = FIXTURE.read_bytes()
     spec = json.loads(data)
     docs = spec["documents"]
@@ -73,13 +73,17 @@ def run(*, holdout=None, ranker=lexical, generator=extract, threshold=None, mode
             seen.update(labels[t] for t in texts)
             return ranker(q, texts)
 
+        def inspect_fields(q, texts, _, **kwargs):
+            seen.update(labels[t] for t in texts)
+            return selector(q, texts, ranker, **kwargs)
+
         def generate(prompt):
             payload = json.loads(prompt.split("\n", 1)[1])
             retrieved.extend(labels[e["text"]] for e in payload["evidence"])
             return generator(payload)
 
         generate.external = True  # exercise export controls without a network call
-        app = GovernedService(g, KnowledgeService(store, OperationalMemory(p/"memory.db"), rank, generate))
+        app = GovernedService(g, KnowledgeService(store, OperationalMemory(p/"memory.db"), rank, generate, field_selector=inspect_fields if selector else None))
         g.allow_questions("owner", "pilot", "reader", True)
         with patch("prime_knowledge.store.time.time", return_value=100):
             for name, text in docs.items():

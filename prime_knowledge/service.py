@@ -1,14 +1,17 @@
 """Trusted local service; project selection is not user authorization."""
-from .rag import Passage, answer_question
+from .rag import Answer, Passage, answer_question
 
 class KnowledgeService:
-    def __init__(self, documents, memory, rank, generate):
+    def __init__(self, documents, memory, rank, generate, *, field_selector=None):
+        self.field_selector = field_selector
         self.documents = documents
         self.memory = memory
         self.rank = rank
         self.generate = generate
 
     def ask(self, project, question, *, min_score, k=5, language=None, scope=(None, None), check=None, strict=False):
+        required = set()
+
         def retrieve(query, limit):
             candidates = [
                 (f"document:{r['document_id']}:{r['name']}@v{r['version']}",
@@ -21,7 +24,12 @@ class KnowledgeService:
             )
             if not candidates:
                 return []
-            scores = list(self.rank(query, [c[2] for c in candidates]))
+            texts = [c[2] for c in candidates]
+            if strict and self.field_selector is not None:
+                selected = self.field_selector(query, texts, self.rank, threshold=min_score, limit=limit)
+                required.update(candidates[i][:2] for i in selected)
+                return [Passage(*candidates[i], score) for i, score in selected.items()]
+            scores = list(self.rank(query, texts))
             if len(scores) != len(candidates):
                 raise ValueError("Ranking returned inconsistent scores")
             from math import isfinite
@@ -32,4 +40,12 @@ class KnowledgeService:
             if check:
                 check()
             return self.generate(prompt)
-        return answer_question(question, retrieve, generate, min_score=min_score,k=k,language=language,strict=strict)
+        result = answer_question(question, retrieve, generate, min_score=min_score,
+                                 k=k, language=language, strict=strict)
+        if required and result.status == "answered":
+            cited = {(p.source, p.chunk) for p in result.sources}
+            if not required.issubset(cited):
+                text = ("Incomplete evidence coverage." if language == "EN" else
+                        "As citações não cobrem todas as evidências selecionadas.")
+                return Answer(text, (), "insufficient", reason="incomplete_citations")
+        return result
