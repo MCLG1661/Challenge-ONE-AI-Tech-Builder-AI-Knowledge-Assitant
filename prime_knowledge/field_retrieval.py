@@ -15,7 +15,7 @@ def field_name(text):
     return normalize(key)
 
 
-def select(query, texts, rank, *, threshold, limit, semantic=False):
+def select(query, texts, rank, *, threshold, limit, semantic=False, intent_filter=False):
     """Return {candidate index: relevance}. Never truncate a conflict group."""
     groups = {}
     for i, text in enumerate(texts):
@@ -38,11 +38,20 @@ def select(query, texts, rank, *, threshold, limit, semantic=False):
             # A request for a different property of a known field is unsafe.
             if any(f" {name} " in f" {key} " for name in groups):
                 return {}
-            scores = list(rank(part, list(groups)))
-            if len(scores) != len(groups) or any(
+            intent = _intent(part) if intent_filter else None
+            names = [name for name in groups if _compatible(intent, name)]
+            if not names:
+                return {}
+            prompt = part
+            if intent == "channel":
+                prompt = "Canal ou plataforma de registro: " + part
+            elif intent == "retention":
+                prompt = "Retenção de documentos: " + part
+            scores = list(rank(prompt, names))
+            if len(scores) != len(names) or any(
                     not math.isfinite(s) or not -1 <= s <= 1 for s in scores):
                 return {}
-            ordered = sorted(zip(scores, groups), reverse=True)
+            ordered = sorted(zip(scores, names), reverse=True)
             score, winner = ordered[0]
             if score < threshold or (len(ordered) > 1 and score - ordered[1][0] < .10):
                 return {}
@@ -53,3 +62,28 @@ def select(query, texts, rank, *, threshold, limit, semantic=False):
         if len(selected) > limit:
             return {}
     return selected
+
+
+def _intent(part):
+    """Portuguese pilot vocabulary. Return a field class, never a document ID."""
+    q = normalize(part)
+    if re.search(r"\b(taxa|tarifa|custo|custa|preço|multa)\b", q):
+        return "cost"
+    if re.search(r"\b(guardar|conservar|arquivar|armazenar|retenção)\b", q) and re.search(
+            r"\b(tempo|anos|meses|dias|prazo|duração|retenção)\b", q):
+        return "retention"
+    if (re.search(r"\b(onde|canal|plataforma|sistema|portal)\b", q)
+            and re.search(r"\b(registr\w*|cadastr\w*)\b", q)):
+        if re.search(r"\b(endereço|telefone|url|link|senha)\b", q):
+            return None
+        return "channel"
+    return None
+
+
+def _compatible(intent, name):
+    patterns = {
+        "channel": r"\b(canal|plataforma|sistema|portal|local)\b",
+        "retention": r"\b(retenção|guarda|conservação|armazenamento)\b",
+        "cost": r"\b(taxa|tarifa|custo|preço|multa)\b",
+    }
+    return intent is None or bool(re.search(patterns[intent], name))

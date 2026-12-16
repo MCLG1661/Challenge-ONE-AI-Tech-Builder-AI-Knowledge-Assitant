@@ -47,3 +47,44 @@ class FieldTests(unittest.TestCase):
         self.assertEqual(result.reason, "incomplete_citations")
         self.assertFalse(result.sources)
         generate.assert_called_once()
+
+    def test_fee_is_not_a_limit(self):
+        rank = Mock()
+        self.assertEqual(select("Qual a taxa?", ["Limite: 200"], rank, threshold=.5,
+                                limit=5, semantic=True, intent_filter=True), {})
+        rank.assert_not_called()
+
+    def test_registration_channel_excludes_deadline(self):
+        rank = Mock(return_value=[.72])
+        result = select("Onde registro o pedido?", ["Prazo: amanhã", "Canal: portal"],
+                        rank, threshold=.5, limit=5, semantic=True, intent_filter=True)
+        self.assertEqual(result, {1: .72})
+        self.assertEqual(rank.call_args.args[1], ["canal"])
+
+    def test_location_is_not_registration(self):
+        rank = Mock(return_value=[.1])
+        self.assertEqual(select("Onde está a sede?", ["Canal: portal"], rank, threshold=.5,
+                                limit=5, semantic=True, intent_filter=True), {})
+        self.assertEqual(rank.call_args.args[0], "Onde está a sede")
+
+
+class ProviderPreflightTests(unittest.TestCase):
+    def test_missing_credential_stops_before_client_creation(self):
+        from unittest.mock import patch
+        from scripts.pki_intent import integrated
+        with patch.dict("os.environ", {}, clear=True):
+            with self.assertRaisesRegex(SystemExit, "GEMINI_API_KEY"):
+                integrated(None, True, 31)
+
+    def test_invalid_call_cap(self):
+        from scripts.pki_intent import integrated
+        for cap in (0, -1, 53):
+            with self.assertRaisesRegex(ValueError, "Call cap"):
+                integrated(None, False, cap)
+
+    def test_changed_fixture_stops_before_client_creation(self):
+        from unittest.mock import patch
+        from scripts.pki_intent import integrated
+        with patch("pathlib.Path.read_bytes", return_value=b"changed"):
+            with self.assertRaisesRegex(ValueError, "Synthetic fixture changed"):
+                integrated(None, False, 31)

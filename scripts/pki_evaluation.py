@@ -52,7 +52,7 @@ def score(answer, expected, gold):
                     for c in answer.claims))
 
 
-def run(*, holdout=None, selector=None, ranker=lexical, generator=extract, threshold=None, mode='offline-jaccard-extractive'):
+def run(*, provider=None, review=None, holdout=None, selector=None, ranker=lexical, generator=extract, threshold=None, mode='offline-jaccard-extractive'):
     data = FIXTURE.read_bytes()
     spec = json.loads(data)
     docs = spec["documents"]
@@ -80,6 +80,10 @@ def run(*, holdout=None, selector=None, ranker=lexical, generator=extract, thres
         def generate(prompt):
             payload = json.loads(prompt.split("\n", 1)[1])
             retrieved.extend(labels[e["text"]] for e in payload["evidence"])
+            if provider is not None:
+                if seen & blocked or blocked.intersection(retrieved):
+                    raise PermissionError("Blocked synthetic evidence")
+                return provider(prompt)
             return generator(payload)
 
         generate.external = True  # exercise export controls without a network call
@@ -96,7 +100,12 @@ def run(*, holdout=None, selector=None, ranker=lexical, generator=extract, thres
 
         def ask(q):
             retrieved.clear()
-            return app.ask("reader", "pilot", q, min_score=spec["threshold"] if threshold is None else threshold, k=spec["k"])
+            result = app.ask("reader", "pilot", q, min_score=spec["threshold"] if threshold is None else threshold, k=spec["k"])
+            if review is not None:
+                review.append(dict(question=q, answer=result.text, status=result.status,
+                                   claims=result.claims, sources=[labels[s.text] for s in result.sources],
+                                   retrieved=list(retrieved), verdict=None))
+            return result
 
         for case, question, expected, keys in spec["cases"]:
             answer = ask(question)

@@ -30,3 +30,25 @@ Antes de ativar, validar com especialista perguntas compostas, custo versus limi
 ## Síntesis para Raúl
 
 La selección por campo recuperó las tres consultas compuestas de referencia. En la serie nueva ambos selectores acertaron seis de ocho. La alternativa semántica confundió una tasa con un límite de reembolso y devolvió un plazo cuando se preguntaba dónde registrar un cambio. Se mantuvo desactivada en la aplicación. La generación fue determinista y no hubo llamadas a Gemini. Se requiere una evaluación independiente antes del piloto.
+
+### Comprobación adicional / Verificação complementar
+
+Experimento local sobre aeb8be3. Reproduzir com o mesmo ambiente ONNX:
+
+    python -B -m scripts.pki_intent /caminho/modelo > resultado-local.json
+
+Comparar com evaluation/results_intent.json. O filtro opcional de vocabulário em português restringe candidatos para custo, retenção e canal de registro. A primeira tentativa confundiu endereço do portal e sede com canal (H06 e N03). A regra de canal foi limitada a registro ou cadastro. Os 35 casos anteriores passaram de 31 para 35 acertos e os oito N de 6 para 8. Estes 43 exemplos participaram do desenvolvimento. No conjunto V, criado após fixar o filtro, os acertos passaram de 6 para 7 em 8. V05 pede duração de auditoria e recebe frequência trimestral. Sem novo ajuste após o teste V. Mesmos documentos sintéticos e gerador extrativo. O filtro permanece desativado por padrão.
+
+En las ocho preguntas posteriores al ajuste se acertaron siete. La frecuencia de una auditoría no indica cuánto dura. Validar en otro corpus con revisión humana antes de usar el filtro en un piloto.
+
+### Execução integrada com o SDK
+
+Use os artefatos e versões ONNX de PKI_GOV06B.md, com google-genai 3.11.0 e httpx em ambiente isolado. O comando abaixo usa transporte simulado e dados sintéticos. Execute na raiz do repositório.
+
+    python -B -m scripts.pki_intent /caminho/modelo --mock-sdk > ../revisao-simulada.json
+
+Na simulação, 51 perguntas e uma sonda geraram 31 chamadas simuladas. Houve 26 respostas, 21 abstenções incluindo a sonda e 5 encaminhamentos. V05 recebeu frequência em vez de duração. O SDK foi exercitado sem conexão ao Gemini.
+
+Somente com autorização de consumo, defina GEMINI_API_KEY por mecanismo protegido e PKI_GEMINI_MODEL com o identificador disponível na conta. Substitua --mock-sdk por --gemini --max-calls 31 e salve em outro arquivo privado. O teto limita invocações do gerador e não estabelece um limite financeiro. O processo interrompe se esgotar o teto. Não publique chaves ou respostas do provedor. O avaliador confere os hashes dos seis arquivos sintéticos antes de chamar o SDK.
+
+Verifique provider, model, calls e review. Para cada resposta, o especialista compara o atributo solicitado com as fontes citadas, usando evaluation/pilot_v1.json. Registre o parecer no campo verdict da cópia de revisão. A comparação literal não substitui esse parecer. A aprovação semântica permanece pendente.
