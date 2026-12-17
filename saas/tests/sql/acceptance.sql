@@ -62,6 +62,9 @@ select test.ok((select count(*) from public.ka_documents)=0,'operator no documen
 
 reset role;
 select test.ok((select count(*) from public.ka_admin_audit)=2,'approval audit entries');
+select test.ok((select trial_ends_at-current_period_start=interval '168 hours' 
+  and current_period_end=trial_ends_at from public.ka_subscriptions where account_id=:'acct_a'),
+  'first approval starts exactly seven days (168 hours) of free trial');
 select trial_ends_at as trial_a from public.ka_subscriptions where account_id=:'acct_a' \gset
 insert into public.ka_documents(id,account_id,uploaded_by,original_name,mime_type,storage_path,bytes,sha256,status)
 values ('10000000-0000-0000-0000-000000000001',:'acct_a','00000000-0000-0000-0000-000000000001','same.txt','text/plain',:'acct_a'||'/10000000-0000-0000-0000-000000000001',4,repeat('a',64),'ready'),

@@ -147,7 +147,8 @@ with left, st.container(border=True):
         elif account["status"] == "approved":
             st.warning(t("A assinatura ou demonstração não está vigente.", "Subscription or trial is not active."))
         elif account["status"] == "pending":
-            st.info(t("Aguarde a análise administrativa.", "Await administrative review."))
+            st.info(t("Aguarde a análise administrativa. Após a aprovação, você terá 7 dias de demonstração gratuita.",
+                      "Await administrative review. Once approved, you will have a 7-day free trial."))
         if account.get("trial_ends_at"):
             st.text(t("Término da demonstração (UTC): ", "Trial ends (UTC): ") + account["trial_ends_at"])
 

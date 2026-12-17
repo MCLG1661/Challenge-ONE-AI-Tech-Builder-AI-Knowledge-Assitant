@@ -7,7 +7,7 @@
 - Streamlit PT/EN: independent `saas/app.py`, default Portuguese; blocks execution unless explicitly enabled.
 - Supabase Auth: email/password, confirmation and recovery through emailed one-time codes. The app holds only the current access token in the Streamlit session; no shared or persisted auth client, no service-role or secret key in this slice.
 - PostgreSQL: account/membership boundary; verified identities enroll as pending; only manually provisioned operators can approve/block. Access depends on live account and subscription state. Private security-definer helpers are invoked by narrow public security-invoker RPCs; `ka_private` must not be an exposed API schema.
-- First approval starts a **provisional 14-day trial**, not a commercial commitment; blocking/reapproving never restarts it. Trial/Starter limits in migration 001 are placeholders, not pricing or enforced quotas.
+- First approval starts a **7-day free trial (168 hours)**, as defined for the product; blocking/reapproving never restarts it. Trial/Starter limits in migration 001 are placeholders, not pricing or enforced quotas.
 - RLS + SQL grants: read-only data for approved, entitled members; query history/usage individually scoped; cross-tenant document/chunk and uploader relationships constrained. Admin account operations are audited; the admin RPCs do not read library or query data.
 - Future: persist authorized originals in private Storage and chunks in Postgres; reuse account-scoped FAISS and Gemini; enforce atomic query/storage limits before work; record consent; add complete history, admin governance, billing and LGPD controls. No documents can be uploaded in this slice.
 
@@ -32,7 +32,7 @@
    ```
    Only the public publishable key is accepted; no service role/secret keys. The dedicated staging URL must be HTTPS.
 6. First register/operator email verification through the app. Dashboard → Authentication → Users: identify the verified operator UUID. Dashboard → SQL Editor: a DB administrator manually provisions the operator with `insert into public.ka_admins(user_id) values ('REPLACE_VERIFIED_OPERATOR_UUID');` Never accept admin roles from sign-up metadata and never bootstrap automatically.
-7. Complete end-to-end tests on the dedicated Supabase project: signup, OTP, reset, login, pending, approve, block while signed in, reapprove without trial extension, expiry, operator authorization, cross-tenant reads and direct API writes. No real customer data. Review admin MFA and setup, recovery abuse controls, data subject deletion, data handling and retention before any production use.
+7. Complete end-to-end tests on the dedicated Supabase project: signup, OTP, reset, login, pending, approve, block while signed in, verify the seven-day trial duration, reapprove without trial extension, expiry, operator authorization, cross-tenant reads and direct API writes. No real customer data. Review admin MFA and setup, recovery abuse controls, data subject deletion, data handling and retention before any production use.
 
 ## Testing
 

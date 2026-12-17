@@ -73,7 +73,7 @@ end;
 $$;
 
 -- Lock before transition; blocking immediately removes RLS access.
--- The first approval begins a provisional 14-day trial. Reapproval never extends it.
+-- The first approval begins a 7-day (168-hour) free trial. Reapproval never extends it.
 create function ka_private.admin_set_status(target_account uuid, desired_status text)
 returns boolean language plpgsql security definer set search_path = ''
 as $$
@@ -90,8 +90,8 @@ begin
   if desired_status='approved' then
     insert into public.ka_subscriptions(account_id,plan_code,status,trial_ends_at,
       current_period_start,current_period_end)
-    values(target_account,'trial','trialing',now()+interval '14 days',
-           now(),now()+interval '14 days')
+    values(target_account,'trial','trialing',now()+interval '168 hours',
+           now(),now()+interval '168 hours')
     on conflict(account_id) do nothing;
   end if;
   update public.ka_accounts set status=desired_status where id=target_account;
