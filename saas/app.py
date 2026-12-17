@@ -1,0 +1,187 @@
+"""Separate commercial staging app: identity and approval only."""
+import os
+import streamlit as st
+from auth_client import AuthClient, ApiError
+
+st.set_page_config(page_title="AI Knowledge Assistant · Prime Performance", page_icon="📚", layout="wide")
+state = st.session_state
+st.radio("Idioma / Language", ("PT", "EN"), horizontal=True, key="lang")
+
+
+def t(pt, en):
+    return en if state.lang == "EN" else pt
+
+
+def setting(name):
+    try:
+        return str(st.secrets.get(name, os.getenv(name, ""))).strip()
+    except Exception:
+        return os.getenv(name, "").strip()
+
+
+def show_error(error):
+    if isinstance(error, ApiError) and error.status == 429:
+        st.warning(t("Muitas tentativas. Aguarde e tente novamente.", "Too many attempts. Please try again later."))
+    else:
+        st.error(t("Não foi possível concluir. Confira os dados ou tente novamente.",
+                   "Unable to complete. Check your details or try again."))
+
+
+def clear_session():
+    for name in list(state.keys()):
+        if name != "lang":
+            del state[name]
+
+
+st.html("""<style>
+.stMainBlockContainer{max-width:1160px;padding-top:3rem}
+.ka-hero{background:linear-gradient(112deg,#101940,#30276c);padding:26px 30px;border-radius:20px;margin-bottom:16px}
+.ka-hero b{color:#ffda71;font:700 11px system-ui;letter-spacing:2px}
+.ka-hero h1{color:white;font:700 clamp(24px,4vw,40px)/1.15 system-ui;letter-spacing:-1px;padding:8px 0}
+.ka-hero span{color:#e1e6ff;font:400 15px system-ui}
+.stButton button{min-height:44px}
+</style><div class="ka-hero"><b>PRIME PERFORMANCE DIGITAL</b><h1>AI Knowledge Assistant</h1><span>"""
+        + t("Área do cliente", "Customer workspace") + "</span></div>")
+st.caption(t("Ambiente de desenvolvimento · Não envie documentos reais.", "Staging · Do not upload real documents."))
+
+# Must be explicitly enabled; no fallback to demo password or admin/service role secret.
+if setting("KA_STAGING_ENABLED").lower() != "true":
+    st.info(t("Ambiente de desenvolvimento desativado.", "Staging environment is disabled."))
+    st.stop()
+try:
+    client = AuthClient(setting("SUPABASE_URL"), setting("SUPABASE_PUBLISHABLE_KEY"))
+except ValueError:
+    st.error(t("Configure o projeto Supabase de desenvolvimento.", "Configure the staging Supabase project."))
+    st.stop()
+
+if not state.get("ka_token"):
+    mode = st.radio(t("Acesso", "Access"), ("login", "signup", "verify", "recovery", "reset"),
+                    format_func=lambda m: {
+                        "login": t("Entrar", "Sign in"), "signup": t("Cadastrar", "Sign up"),
+                        "verify": t("Confirmar e-mail", "Verify email"),
+                        "recovery": t("Recuperar senha", "Forgot password"),
+                        "reset": t("Redefinir senha", "Reset password")
+                    }[m], horizontal=True)
+    with st.form("ka_auth_" + mode, clear_on_submit=True):
+        email = st.text_input(t("E-mail", "Email"), max_chars=254).strip()
+        password = st.text_input(t("Senha", "Password"), type="password", max_chars=128) if mode == "login" else ""
+        if mode in ("signup", "reset"):
+            password = st.text_input(t("Nova senha (mín. 12 caracteres)", "New password (min. 12 characters)"),
+                                     type="password", max_chars=128)
+            confirm = st.text_input(t("Confirmar senha", "Confirm password"), type="password", max_chars=128)
+        code = st.text_input(t("Código do e-mail", "Email code"), max_chars=10) if mode in ("verify", "reset") else ""
+        if st.form_submit_button(t("Continuar", "Continue"), type="primary"):
+            try:
+                if mode in ("signup", "reset") and password != confirm:
+                    raise ValueError("password mismatch")
+                if mode == "login":
+                    token = client.login(email, password)
+                    client.user(token)
+                    state.ka_token = token
+                    st.rerun()
+                elif mode == "signup":
+                    client.signup(email, password)
+                    st.success(t("Se elegível, você receberá um código. Use Confirmar e-mail.",
+                                 "If eligible, you will receive a code. Use Verify email."))
+                elif mode == "verify":
+                    client.verify_email(email, code)
+                    st.success(t("E-mail confirmado. Use Entrar.", "Email verified. Use Sign in."))
+                elif mode == "recovery":
+                    client.send_recovery(email)
+                    st.success(t("Se a conta existir, enviaremos um código. Use Redefinir senha.",
+                                 "If the account exists, a code will be sent. Use Reset password."))
+                else:
+                    client.recover(email, code, password)
+                    st.success(t("Senha atualizada. Entre novamente.", "Password updated. Sign in again."))
+            except (ApiError, ValueError) as err:
+                # Avoid account enumeration in public email request responses.
+                if mode in ("signup", "recovery") and isinstance(err, ApiError) and err.status in (400, 404, 422):
+                    st.info(t("Se elegível, você receberá um código por e-mail.",
+                              "If eligible, you will receive an email code."))
+                else:
+                    show_error(err)
+    st.markdown("[Prime Performance Digital](https://primeperformancedigital.com.br/)")
+    st.stop()
+
+token = state.ka_token
+def signout():
+    client.logout(token)
+    clear_session()
+    st.rerun()
+
+# Revalidate identity and current DB account state on every rerun, never use a cached grant.
+if st.sidebar.button(t("Sair", "Sign out")):
+    signout()
+try:
+    client.user(token)
+    account = client.my_account(token)
+    admin = client.is_admin(token)
+except ApiError as err:
+    if err.status in (401,403):
+        clear_session()
+        st.rerun()
+    show_error(err)
+    st.stop()
+
+left, right = st.columns([5, 3])
+with left, st.container(border=True):
+    st.subheader(t("Minha conta", "My account"))
+    if account is None:
+        with st.form("enrollment"):
+            name = st.text_input(t("Nome do cliente ou empresa", "Customer or company name"), max_chars=120)
+            if st.form_submit_button(t("Solicitar acesso", "Request access"), type="primary"):
+                try:
+                    client.enroll(token, name)
+                    st.rerun()
+                except (ApiError, ValueError) as err:
+                    show_error(err)
+    else:
+        st.text(account["name"])
+        statuses = {"pending": t("Aguardando aprovação", "Pending approval"),
+                    "blocked": t("Acesso bloqueado", "Access blocked"),
+                    "approved": t("Aprovado", "Approved")}
+        st.write(statuses[account["status"]])
+        if account["access_granted"]:
+            st.success(t("Acesso autorizado. Módulo documental em implementação.",
+                         "Access authorized. Document workspace under development."))
+        elif account["status"] == "approved":
+            st.warning(t("A assinatura ou demonstração não está vigente.", "Subscription or trial is not active."))
+        elif account["status"] == "pending":
+            st.info(t("Aguarde a análise administrativa.", "Await administrative review."))
+        if account.get("trial_ends_at"):
+            st.text(t("Término da demonstração (UTC): ", "Trial ends (UTC): ") + account["trial_ends_at"])
+
+with right, st.container(border=True):
+    st.subheader(t("Segurança", "Security"))
+    st.write(t("Acesso individual com confirmação de e-mail. Aprovações e bloqueios são verificados no banco.",
+               "Individual access with email verification. Approvals and blocks are checked in the database."))
+    st.caption(t("Sessões expiram; entre novamente quando necessário.", "Sessions expire; sign in again when needed."))
+
+if admin:
+    st.subheader(t("Administração de clientes", "Customer administration"))
+    st.caption(t("Somente metadados de contas; sem acesso administrativo a documentos.",
+                 "Account metadata only; no administrative access to documents."))
+    offset = int(st.number_input(t("Página", "Page"), 1, 2001, 1, step=1) - 1) * 50
+    try:
+        accounts = client.admin_list(token, offset)
+        if not accounts:
+            st.info(t("Nenhuma conta nesta página.", "No accounts on this page."))
+        for item in accounts:
+            with st.container(border=True):
+                st.text(item["name"] + " · " + item["id"])
+                st.text(item["status"])
+                approve, block = st.columns(2)
+                desired = None
+                if approve.button(t("Aprovar", "Approve"), key="approve_" + item["id"],
+                                  disabled=item["status"] == "approved"):
+                    desired = "approved"
+                if block.button(t("Bloquear", "Block"), key="block_" + item["id"],
+                                disabled=item["status"] == "blocked"):
+                    desired = "blocked"
+                if desired:
+                    client.admin_set_status(token, item["id"], desired)
+                    st.rerun()
+    except ApiError as err:
+        show_error(err)
+
+st.markdown("[Prime Performance Digital](https://primeperformancedigital.com.br/)")

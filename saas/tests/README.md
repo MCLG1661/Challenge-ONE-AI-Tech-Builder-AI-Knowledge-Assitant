@@ -1,13 +1,14 @@
-# Acceptance gates (must run before pilot)
-- Database migrations apply to an empty dedicated Supabase project.
-- Anonymous user sees no account or private documents.
-- Approved user A cannot read user B's documents, chunks, query history or usage.
-- Pending and blocked accounts cannot query protected data.
-- Cross-tenant Storage operations and tampered tenant IDs are rejected.
-- Registration does not grant approval or administrative rights.
-- Password recovery and email confirmation work with signed, expiring links.
-- Upload rejects disallowed types/oversize and enforces account quotas.
-- Quota reservations are atomic under concurrent requests and Gemini failures are reconciled.
-- A user can request deletion and retention rules are enforced.
-- PT/EN journeys and historical demo behavior remain intact.
-- Never record secret keys, document text or personal data in error logs.
+# SaaS validation gates
+
+## Automated in this branch
+- HTTP adapter unit tests: valid/invalid configuration, no privileged key, strict HTTPS origin, no redirects, login and identity revalidation, confirmation/recovery OTP, password validation, error redaction, no anonymous RPC, scoped enrollment and admin actions. Mocked provider; not live.
+- Python application syntax compilation.
+- PostgreSQL 16 disposable **fixture**: apply both migrations against minimal synthetic Auth/Storage schemas, set mock JWT subject, verify no anonymous privileges, unverified enrollment denied, idempotent pending enrollment, direct writes denied, admin-only approvals, audit trail, A/B isolation including same content hash, cross-tenant FK, immediate blocking, trial expiry, no reset of trial. The SQL fixture must never be executed on a hosted/production project.
+
+## Live staging required (not covered by the fixture)
+- Supabase/PostgREST exact RPC compatibility, real Auth and OTP email confirmation/recovery, token lifetime/revocation and browser UX PT/EN.
+- Verify RLS via the actual Data API using two separately signed-in accounts; storage bucket is private but Storage API policies/operations have not been implemented.
+- Operator approval authorization, current identity revalidation, audit privacy, MFA and abuse protections.
+- Document persistence and uploads, per-tenant retrieval, source authenticity, individual history, enforced atomic quotas, failure reconciliation and external-generation consent (all pending).
+- Retention, export/deletion, backup/recovery, data protection assessment and no sensitive logs. Preserve current demo and PKI pilot.
+- No real data before live validation, independent review and production authorization.

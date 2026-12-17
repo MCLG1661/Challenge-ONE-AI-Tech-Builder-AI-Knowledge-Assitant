@@ -1,0 +1,49 @@
+name: Knowledge Assistant SaaS foundation
+on:
+  pull_request:
+    paths:
+      - 'saas/**'
+      - '.github/workflows/ka-saas-foundation.yml'
+  push:
+    branches:
+      - feature/knowledge-assistant-saas-foundation
+    paths:
+      - 'saas/**'
+      - '.github/workflows/ka-saas-foundation.yml'
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: ka_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python syntax and unit tests (no live credentials)
+        run: |
+          python3 -m py_compile saas/auth_client.py saas/app.py
+          python3 -m unittest discover -s saas/tests -v
+      - name: PostgreSQL 16 migration and RLS integration fixture
+        env:
+          PGPASSWORD: test-only-password
+          PGHOST: localhost
+          PGUSER: postgres
+          PGDATABASE: ka_ci
+        run: |
+          psql -v ON_ERROR_STOP=1 -f saas/tests/sql/bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -f saas/migrations/001_foundation.sql
+          psql -v ON_ERROR_STOP=1 -f saas/migrations/002_enrollment.sql
+          psql -v ON_ERROR_STOP=1 -f saas/tests/sql/acceptance.sql

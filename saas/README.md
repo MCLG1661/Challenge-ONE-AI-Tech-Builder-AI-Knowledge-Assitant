@@ -1,39 +1,44 @@
-# Prime Knowledge Assistant SaaS — isolated foundation
+# Prime Knowledge Assistant SaaS — enrollment foundation / base de cadastro
 
-**Status: design + initial database migration only. NOT a functioning multi-tenant SaaS.**
-
-The original Streamlit demo remains `streamlit_app.py` on `main`; this directory is a separate commercial development track. The pre-existing Prime Knowledge Intelligence draft PR is not part of this migration.
+**Development only / Apenas desenvolvimento.** This branch implements identity and approval, not a working document SaaS. The demo (`main/streamlit_app.py`) and PKI pilot are separate and untouched.
 
 ## Architecture
 
-- **UI:** Streamlit PT/EN, new `saas/app.py` after authentication and persistence adapters are implemented.
-- **Identity:** Supabase Auth email/password, recovery and email verification. All registrations start pending approval; registration must not automatically grant account access.
-- **Tenant model:** `ka_accounts` is the customer boundary, `ka_memberships` maps identities to tenants. Approval is explicit; blocked tenants fail authorization checks.
-- **Data:** Supabase Postgres (metadata, text chunks, history, usage) + private Storage (original documents and later per-account FAISS artifacts). Never load or deserialize an index from another account. Never trust a tenant ID from a widget without checking current authenticated membership.
-- **RAG:** reuse `knowledge_search.py` after extracting account-scoped ingestion/retrieval interfaces. Restrict all queries to the authenticated account. Encrypt sensitive data in transit, control logs, audit access, and define deletion/retention policies.
-- **Gemini:** server-side key only; ask for explicit consent before transmitting question and snippets. Enforce quotas atomically before invoking paid model calls; record usage without logging document contents.
-- **Payments:** database-ready subscription states, no gateway or price commitment. Provider integration and webhook verification are future gates, not currently active.
-- **Admin:** administrative functions must use separately authenticated server-side authorization, with auditable account approvals/blocks. The `ka_admins` table is not used as a permissive client RLS shortcut.
+- Streamlit PT/EN: independent `saas/app.py`, default Portuguese; blocks execution unless explicitly enabled.
+- Supabase Auth: email/password, confirmation and recovery through emailed one-time codes. The app holds only the current access token in the Streamlit session; no shared or persisted auth client, no service-role or secret key in this slice.
+- PostgreSQL: account/membership boundary; verified identities enroll as pending; only manually provisioned operators can approve/block. Access depends on live account and subscription state. Private security-definer helpers are invoked by narrow public security-invoker RPCs; `ka_private` must not be an exposed API schema.
+- First approval starts a **provisional 14-day trial**, not a commercial commitment; blocking/reapproving never restarts it. Trial/Starter limits in migration 001 are placeholders, not pricing or enforced quotas.
+- RLS + SQL grants: read-only data for approved, entitled members; query history/usage individually scoped; cross-tenant document/chunk and uploader relationships constrained. Admin account operations are audited; the admin RPCs do not read library or query data.
+- Future: persist authorized originals in private Storage and chunks in Postgres; reuse account-scoped FAISS and Gemini; enforce atomic query/storage limits before work; record consent; add complete history, admin governance, billing and LGPD controls. No documents can be uploaded in this slice.
 
-## Required deployment steps (NOT completed)
+## Dedicated staging setup (not performed by this commit)
 
-1. Create a **separate** Supabase project on Free plan if appropriate and review current Free quotas.
-2. Review `migrations/001_foundation.sql` with a database/security reviewer, then apply it in this new project's SQL editor.
-3. Configure auth email confirmations and password recovery redirect URLs for a separate staging app.
-4. Configure **server-only** keys in platform secrets; never commit them. A secret key can bypass RLS, so authorization checks remain essential server-side.
-5. Build and test tenant-aware authentication, approved/blocked transitions, storage operations, history, quotas, and admin panel, then enable the commercial UI.
-6. Execute negative isolation tests (two accounts, same document name/hash, cross-account reads and writes, blocked users, quotas, recovery) before any real customer data.
-7. Complete privacy notices, retention/deletion flows, threat modeling, backups and LGPD assessment before production.
+1. Create a new **development-only** Supabase project. No paid plan or custom email service without approval. Do not use existing project data. Use a region after reviewing privacy/data-residency requirements.
+2. Dashboard → SQL Editor → New query: review and apply `migrations/001_foundation.sql` then `002_enrollment.sql` **exactly once** in a clean project. Both contain their own transaction; these replace the initial unexecuted draft. If an earlier version of 001 was already applied, do not rerun; reconcile first.
+3. Dashboard → Authentication → Providers → Email: enable email/password, enable email confirmation, configure minimum password length 12, OTP expiry/rate limits. Dashboard → Authentication → Email Templates: set **Confirm sign up** and **Reset password** templates to display the one-time code `{{ .Token }}` instead of a clickable confirmation URL. Localized bilingual example:
+   ```html
+   <h2>Prime Performance Digital</h2>
+   <p>Seu código de confirmação / Your verification code:</p>
+   <p><strong>{{ .Token }}</strong></p>
+   <p>Não compartilhe este código / Do not share this code.</p>
+   ```
+   Use an equivalent bilingual password-reset message for reset. Verify templates and real email delivery before enabling the app. Supabase's built-in SMTP is limited to authorized project team addresses and 2 emails/hour; external accounts need custom SMTP or email hook. Do not purchase it without approval. See [SMTP docs](https://supabase.com/docs/guides/auth/auth-smtp), [email templates](https://supabase.com/docs/guides/auth/auth-email-templates), [rate limits](https://supabase.com/docs/guides/auth/rate-limits).
+4. Keep the Data API exposed schema set to `public` as needed; **never expose `ka_private`**. Enable authentication protections against abuse; review JWT TTL and sign-out semantics, enforce verified email, configure MFA for administrative accounts before any real pilot. Built-in JWTs can remain valid until expiry; blocked accounts nevertheless lose protected RLS access as soon as state changes.
+5. Create a separate staging Streamlit app using this branch and `saas/app.py`. Use applicable project dependency file `saas/requirements.txt`. Locally: `python -m pip install -r saas/requirements.txt`, then `streamlit run saas/app.py` from repository root. Store settings using deployment Secrets or environment, not source:
+   ```toml
+   KA_STAGING_ENABLED = "true"
+   SUPABASE_URL = "https://YOUR-PROJECT.supabase.co"
+   SUPABASE_PUBLISHABLE_KEY = "sb_publishable_REPLACE"
+   ```
+   Only the public publishable key is accepted; no service role/secret keys. The dedicated staging URL must be HTTPS.
+6. First register/operator email verification through the app. Dashboard → Authentication → Users: identify the verified operator UUID. Dashboard → SQL Editor: a DB administrator manually provisions the operator with `insert into public.ka_admins(user_id) values ('REPLACE_VERIFIED_OPERATOR_UUID');` Never accept admin roles from sign-up metadata and never bootstrap automatically.
+7. Complete end-to-end tests on the dedicated Supabase project: signup, OTP, reset, login, pending, approve, block while signed in, reapprove without trial extension, expiry, operator authorization, cross-tenant reads and direct API writes. No real customer data. Review admin MFA and setup, recovery abuse controls, data subject deletion, data handling and retention before any production use.
 
-## Threat model / migration caveats
+## Testing
 
-- The initial migration deliberately grants **read-only** client access to approved tenants; there are **no client write policies**, and account enrollment and management must go through trusted, authenticated backend functions with explicit tenant checks.
-- `ka_admins` deliberately has no client read policy. Creating the first admin requires an authorized server-side operation.
-- Storage bucket is private with no direct end-user policies yet. Access must be mediated by checked server operations or tightly scoped signed URLs.
-- The SQL here establishes foundations; it does not yet enforce atomic quotas, expiry, retention, audit logging, or authorization for server-side writes. Do not treat it as a production security sign-off.
-- Trial values and Starter values are **noncommercial placeholders for testing**, not pricing or contractual commitments.
-- Do not modify production/demo secrets, provision paid services, or merge into `main` without tests and review.
+- `python -m unittest discover -s saas/tests -v` — HTTP-client tests with fake responses, no external credentials.
+- `python -m py_compile saas/auth_client.py saas/app.py` — syntax check.
+- GitHub Actions `ka-saas-foundation.yml` runs both plus real PostgreSQL 16 migration/RLS tests with **synthetic Auth and Storage schema fixtures**. It does not test Supabase Auth, email, PostgREST, Storage API or hosted UI. See `tests/README.md`.
+- The app is not connected to a Supabase project by this implementation. Live provider and browser acceptance, privacy/legal review, and independent security review remain release gates. No paid services or customer documents.
 
-## Verification
-
-Schema review and SQL execution are pending. No Supabase project was provisioned and no real database tests are claimed.
+**Próxima entrega:** persistência de documentos, controle transacional de consumo e integração RAG por cliente, depois de validar a identidade e o isolamento no ambiente de desenvolvimento.
