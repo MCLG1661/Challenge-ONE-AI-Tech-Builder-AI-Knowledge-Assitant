@@ -1,0 +1,13 @@
+# Acceptance gates (must run before pilot)
+- Database migrations apply to an empty dedicated Supabase project.
+- Anonymous user sees no account or private documents.
+- Approved user A cannot read user B's documents, chunks, query history or usage.
+- Pending and blocked accounts cannot query protected data.
+- Cross-tenant Storage operations and tampered tenant IDs are rejected.
+- Registration does not grant approval or administrative rights.
+- Password recovery and email confirmation work with signed, expiring links.
+- Upload rejects disallowed types/oversize and enforces account quotas.
+- Quota reservations are atomic under concurrent requests and Gemini failures are reconciled.
+- A user can request deletion and retention rules are enforced.
+- PT/EN journeys and historical demo behavior remain intact.
+- Never record secret keys, document text or personal data in error logs.
