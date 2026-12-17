@@ -2,7 +2,7 @@
 import os
 import streamlit as st
 from auth_client import ApiError
-from workspace_client import WorkspaceClient
+from generation_client import GenerationClient
 from workspace_ui import workspace
 
 st.set_page_config(page_title="AI Knowledge Assistant · Prime Performance", page_icon="📚", layout="wide")
@@ -51,7 +51,7 @@ if setting("KA_STAGING_ENABLED").lower() != "true":
     st.info(t("Ambiente de desenvolvimento desativado.", "Staging environment is disabled."))
     st.stop()
 try:
-    client = WorkspaceClient(setting("SUPABASE_URL"), setting("SUPABASE_PUBLISHABLE_KEY"))
+    client = GenerationClient(setting("SUPABASE_URL"), setting("SUPABASE_PUBLISHABLE_KEY"))
 except ValueError:
     st.error(t("Configure o projeto Supabase de desenvolvimento.", "Configure the staging Supabase project."))
     st.stop()
@@ -161,7 +161,11 @@ with right, st.container(border=True):
     st.caption(t("Sessões expiram; entre novamente quando necessário.", "Sessions expire; sign in again when needed."))
 
 if account and account["access_granted"]:
-    workspace(client, token, account, t, show_error)
+    workspace(client, token, account, t, show_error,
+              originals_enabled=setting("KA_ORIGINALS_ENABLED").lower()=="true",
+              generation_enabled=setting("KA_GEMINI_ENABLED").lower()=="true",
+              generation_gate=setting("KA_GENERATION_GATE_SECRET"),
+              gemini_key=setting("KA_GEMINI_API_KEY"))
 
 if admin:
     st.subheader(t("Administração de clientes", "Customer administration"))

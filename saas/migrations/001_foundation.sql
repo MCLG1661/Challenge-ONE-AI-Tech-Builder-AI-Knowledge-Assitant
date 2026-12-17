@@ -181,6 +181,6 @@ create policy ka_usage_read on public.ka_usage_events for select to authenticate
 -- Private bucket: intentionally no client Storage policies.
 -- Backend service credentials must never reach the browser or a repository.
 insert into storage.buckets(id,name,public,file_size_limit)
-values ('ka-private','ka-private',false,25000000)
-on conflict (id) do update set public=false, file_size_limit=25000000;
+values ('ka-private','ka-private',false,5000000)
+on conflict (id) do update set public=false, file_size_limit=5000000;
 commit;

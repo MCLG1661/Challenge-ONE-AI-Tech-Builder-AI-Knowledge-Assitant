@@ -49,4 +49,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f saas/tests/sql/acceptance.sql
           psql -v ON_ERROR_STOP=1 -f saas/migrations/003_workspace.sql
           psql -v ON_ERROR_STOP=1 -f saas/tests/sql/workspace.sql
+          psql -v ON_ERROR_STOP=1 -f saas/migrations/004_originals.sql
+          psql -v ON_ERROR_STOP=1 -f saas/migrations/005_generation.sql
+          psql -v ON_ERROR_STOP=1 -f saas/tests/sql/originals_generation.sql
           bash saas/tests/sql/concurrency.sh
