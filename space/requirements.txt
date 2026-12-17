@@ -1,0 +1,6 @@
+faiss-cpu>=1.9,<2
+numpy>=1.26,<3
+sentence-transformers>=3.4,<6
+google-genai>=1.20,<3
+pypdf>=6,<8
+python-docx>=1.1,<2
