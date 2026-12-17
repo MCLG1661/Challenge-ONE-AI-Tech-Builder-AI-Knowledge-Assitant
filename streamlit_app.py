@@ -147,11 +147,13 @@ with workspace, st.container(border=True):
         with st.spinner(t("Consultando a base…", "Searching documents…")):
             sources, state.vectors, semantic = retrieve(query, state.rows, state.vectors)
             answer = None
+            state.failure = "empty"
             if allow and sources:
                 try:
                     answer = generate(key, query, sources, state.lang == "EN")
-                except Exception:
-                    pass
+                except Exception as exc:
+                    code = getattr(exc, "code", None)
+                    state.failure = code if isinstance(code, int) else "connection"
             state.result = (query, answer, sources, semantic, allow)
     st.subheader(t("Resposta e fontes", "Answer and sources"))
     if state.result:
@@ -163,12 +165,26 @@ with workspace, st.container(border=True):
         if not sources:
             st.info(t("Nenhum trecho encontrado.", "No matching excerpts."))
         elif allow and not answer:
-            st.warning(t("Gemini indisponível. Confira os trechos.", "Gemini unavailable. Review the excerpts."))
+            issues = {
+                400: ("Pedido recusado. Confira a chave e os parâmetros.", "Check the key and request parameters."),
+                401: ("Verifique a chave no AI Studio.", "Verify the key in AI Studio."),
+                403: ("Confira as permissões da chave e do projeto.", "Check key and project permissions."),
+                404: ("Modelo indisponível para este projeto.", "Model unavailable for this project."),
+                429: ("Limite de uso atingido. Confira as cotas no AI Studio.", "Usage limit reached. Check AI Studio quotas."),
+                "empty": ("Sem texto na resposta. Reformule a pergunta.", "Empty response. Rephrase the question."),
+                "connection": ("Falha de conexão ou do aplicativo.", "Connection or application error."),
+            }
+            status = state.get("failure", "connection")
+            label = f"Gemini ({status})" if isinstance(status, int) else "Gemini"
+            detail = issues.get(status, ("Falha no serviço. Tente mais tarde.", "Service error. Try later."))
+            st.warning(f"{label} · {t(*detail)}")
         if answer:
             st.text(answer)
         report = [query, answer or ""]
-        for i, (_, name, number, text) in enumerate(sources, 1):
+        for i, (_, name, number, text, *pages) in enumerate(sources, 1):
             ref = f"[{i}] {name} · {t('trecho', 'excerpt')} {number}"
+            if pages and pages[0]:
+                ref += f" · {t('pág.', 'p.')} {pages[0]}"
             report.extend([ref, text])
             with st.expander(ref, expanded=i == 1):
                 st.text(text)
