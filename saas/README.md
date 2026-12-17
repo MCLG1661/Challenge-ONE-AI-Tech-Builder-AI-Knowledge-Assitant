@@ -17,7 +17,7 @@
 ## Dedicated staging setup (not performed by this commit)
 
 1. Create a new **development-only** Supabase project. No paid plan or custom email service without approval. Do not use existing project data. Use a region after reviewing privacy/data-residency requirements.
-2. Dashboard → SQL Editor → New query: review and apply `migrations/001_foundation.sql` then `002_enrollment.sql`, `003_workspace.sql`, `004_originals.sql` and `005_generation.sql` **exactly once** in a clean project. All contain their own transaction; these replace the initial unexecuted draft. If an earlier version of 001 was already applied, do not rerun; reconcile first.
+2. Dashboard → SQL Editor → New query: for a completely new dedicated project only, copy and run the complete generated `install_dev.sql` once. It wraps the five reviewed migrations in one transaction, rejects existing tables/users/buckets/policies and validates the initial RLS/grants and disabled settings before committing. Confirm result `KA_DEV_INSTALL_OK`, 5 migrations, 14 RLS tables, both optional features false, global generation cap 0. If any error appears, stop and report it; do not rerun blindly. A partially initialized project requires reconciliation, not this installer. To regenerate after changing migrations, run `python saas/tools/build_dev_installer.py`.
 3. Dashboard → Authentication → Providers → Email: enable email/password, enable email confirmation, configure minimum password length 12, OTP expiry/rate limits. Dashboard → Authentication → Email Templates: set **Confirm sign up** and **Reset password** templates to display the one-time code `{{ .Token }}` instead of a clickable confirmation URL. Localized bilingual example:
    ```html
    <h2>Prime Performance Digital</h2>

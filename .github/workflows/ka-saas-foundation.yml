@@ -34,6 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Python syntax and unit tests (no live credentials)
         run: |
+          python3 saas/tools/build_dev_installer.py --check
           python3 -m py_compile saas/*.py
           python3 -m unittest discover -s saas/tests -v
       - name: PostgreSQL 16 migration and RLS integration fixture
@@ -44,12 +45,13 @@ jobs:
           PGDATABASE: ka_ci
         run: |
           psql -v ON_ERROR_STOP=1 -f saas/tests/sql/bootstrap.sql
-          psql -v ON_ERROR_STOP=1 -f saas/migrations/001_foundation.sql
-          psql -v ON_ERROR_STOP=1 -f saas/migrations/002_enrollment.sql
+          psql -v ON_ERROR_STOP=1 -f saas/install_dev.sql
+          if psql -v ON_ERROR_STOP=1 -f saas/install_dev.sql > /tmp/ka-reinstall.log 2>&1; then
+            echo "FAIL: installer accepted a previously initialized project"; exit 1
+          fi
+          grep -F 'KA_INSTALL: expected an EMPTY dedicated project' /tmp/ka-reinstall.log
+          echo "PASS: installer refuses repeated installation"
           psql -v ON_ERROR_STOP=1 -f saas/tests/sql/acceptance.sql
-          psql -v ON_ERROR_STOP=1 -f saas/migrations/003_workspace.sql
           psql -v ON_ERROR_STOP=1 -f saas/tests/sql/workspace.sql
-          psql -v ON_ERROR_STOP=1 -f saas/migrations/004_originals.sql
-          psql -v ON_ERROR_STOP=1 -f saas/migrations/005_generation.sql
           psql -v ON_ERROR_STOP=1 -f saas/tests/sql/originals_generation.sql
           bash saas/tests/sql/concurrency.sh
