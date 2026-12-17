@@ -11,6 +11,19 @@
 
 [Ver a interface em português](#interface-principal) · [Exemplo com fontes](#exemplo-de-consulta-e-resposta)
 
+## Streamlit Community Cloud
+
+[Configurar a publicação no Streamlit](https://share.streamlit.io/deploy?repository=MCLG1661%2FChallenge-ONE-AI-Tech-Builder-AI-Knowledge-Assitant&branch=main&mainModule=streamlit_app.py)
+
+Selecione a branch `main`, o arquivo `streamlit_app.py` e Python 3.11 ou 3.12. Em **Advanced settings → Secrets**, defina `APP_PASSWORD` com uma senha exclusiva de pelo menos 16 caracteres, no formato TOML. O acesso fica bloqueado até a configuração. Nunca salve os valores no GitHub.
+
+- A busca multilíngue usa o modelo MiniLM quantizado em CPU e FAISS. Se a carga do modelo falhar, o aplicativo sinaliza a busca por palavras-chave.
+- Para gerar respostas, configure opcionalmente `ALURA_AGENTE_API_KEY` em Secrets. O Gemini recebe apenas a pergunta e até cinco trechos após seleção explícita. Verifique a cota e o faturamento antes de habilitar a chave.
+- Envie até cinco arquivos por vez de até 5 MB cada. O limite da sessão é de 180 trechos. O conteúdo fica em memória e pode ser perdido ao recarregar a página. Para persistência em Meu Drive, use a edição Colab.
+- Use documentos autorizados. A senha é compartilhada entre convidados e cada sessão tem sua própria biblioteca.
+
+**English** — Select EN, enter the application password and upload PDF, DOCX, TXT or Markdown documents. Search returns original excerpts. Gemini is optional and requires confirmation per question. Sign out to clear your session.
+
 ## English Overview
 
 A retrieval-augmented generation assistant for building a searchable document collection. It uses embeddings, FAISS, and Google Gemini to support semantic retrieval and contextual questions and answers.
