@@ -585,6 +585,10 @@ body:has(#locale input[value="EN"]:checked) #desk [data-testid="upload-text"]:af
 body:has(#locale input[value="EN"]:checked) #answer:not(:has(p,li,pre,table,h1,h2,h3,blockquote)):before {content:"Ask a question to see the answer and supporting excerpts."}
 .dark #desk>.column,.dark #locale {background:#192338!important;border-color:#44516c}
 .dark #desk>.column :is(h2,h3),.dark #notice,.dark #signature a,.dark #desk [data-testid="upload-text"]:after,.dark #answer:before {color:#e1e8fe!important}
+body.dark,.dark .gradio-container, .gradio-container.dark {background:#0c1324!important}
+.dark #mast #locale {background:#192338!important}
+.dark #desk textarea::placeholder {color:#c4cee1!important;opacity:1}
+#desk textarea::placeholder {color:#5b6881;opacity:1}
 .dark #answer {background:#263451}
 @media(max-width:760px){
  #mast {flex-direction:column!important;align-items:stretch!important}
