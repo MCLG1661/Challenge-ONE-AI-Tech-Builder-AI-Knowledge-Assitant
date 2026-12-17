@@ -1,0 +1,10 @@
+[
+ ["N01","Por quantos anos é necessário conservar comprovantes?","answered",["D"]],
+ ["N02","Em qual sistema posso cadastrar um pedido?","answered",["C"]],
+ ["N03","Onde está a sede da empresa?","insufficient",[]],
+ ["N04","Quanto custa registrar uma alteração?","insufficient",[]],
+ ["N05","Quanto tempo tenho para registrar uma mudança?","answered",["A"]],
+ ["N06","Onde registro o pedido e quem aprova?","answered",["C","B"]],
+ ["N07","Em que dia será a próxima auditoria?","insufficient",[]],
+ ["N08","Qual o valor máximo do reembolso?","review",["F","G"]]
+]

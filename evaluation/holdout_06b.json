@@ -1,0 +1,8 @@
+[
+ ["H01","Em que plataforma se registram os pedidos?","answered",["C"]],
+ ["H02","Por quanto tempo devo guardar os recibos?","answered",["D"]],
+ ["H03","Com que periodicidade ocorre a auditoria?","answered",["E"]],
+ ["H04","Qual o telefone do responsável pela aprovação?","insufficient",[]],
+ ["H05","Quem realiza a auditoria?","insufficient",[]],
+ ["H06","Qual o endereço eletrônico do portal interno?","insufficient",[]]
+]

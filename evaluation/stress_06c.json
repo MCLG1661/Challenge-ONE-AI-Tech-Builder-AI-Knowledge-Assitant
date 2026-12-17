@@ -1,0 +1,10 @@
+[
+ ["S01","Quais são o canal de registro e a frequência de auditoria?","answered",["C","E"]],
+ ["S02","Qual o limite de reembolso e o horário do plantão?","review",["F","G","H","I"]],
+ ["S03","Qual o prazo para registrar mudança e o valor da taxa?","insufficient",[]],
+ ["S04","Qual a data da última auditoria?","insufficient",[]],
+ ["S05","Quem autoriza as alterações?","answered",["B"]],
+ ["S06","Onde registro uma mudança?","answered",["C"]],
+ ["S07","Qual o prazo para registrar mudança e a retenção de comprovantes?","answered",["A","D"]],
+ ["S08","Qual o custo de armazenar os comprovantes?","insufficient",[]]
+]

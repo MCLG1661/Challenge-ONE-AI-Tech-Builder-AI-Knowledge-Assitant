@@ -9,6 +9,16 @@
 ![RAG](docs/badges/badge-094906f85b7e5d00532b.svg)
 ![Google Drive](docs/badges/badge-a0031782e37c0cc6e1b2.svg)
 
+## Prime Knowledge Intelligence — Private Pilot
+
+Evolução independente do projeto acadêmico para gestão de conhecimento empresarial, memória operacional e governança por projeto. MVP local homologado; hospedagem pública ainda não disponível.
+
+- [Release candidate / funcionalidades e evidências](docs/PKI_RELEASE_NOTES.md)
+- [Execução local](docs/LOCAL_PILOT.md)
+- [Segurança](docs/SECURITY_MODEL.md)
+
+The original academic implementation described below remains unchanged.
+
 ## English Overview
 
 A retrieval-augmented generation assistant for building a searchable document collection. It uses embeddings, FAISS, and Google Gemini to support semantic retrieval and contextual questions and answers.

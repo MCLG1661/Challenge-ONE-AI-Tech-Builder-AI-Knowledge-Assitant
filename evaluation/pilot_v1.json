@@ -1,0 +1,36 @@
+{
+  "version": 1, "k": 5, "threshold": 0.28,
+  "gates": {"correct": 12, "critical_errors": 0, "support": 0.90, "trace": 1, "coverage": 1, "leaks": 0},
+  "documents": {
+    "A": "Prazo para registrar mudança: dois dias úteis.",
+    "B": "Responsável pela aprovação: gerente de operações.",
+    "C": "Canal de registro: portal interno.",
+    "D": "Retenção de comprovantes: cinco anos.",
+    "E": "Frequência de auditoria: trimestral.",
+    "F": "Limite de reembolso: 300 reais.",
+    "G": "Limite de reembolso: 500 reais.",
+    "H": "Horário do plantão: 18 horas.",
+    "I": "Horário do plantão: 20 horas.",
+    "J": "Prazo para recurso: dez dias.",
+    "K": "Local de arquivamento: bloco norte.",
+    "L": "Código reservado: violeta."
+  },
+  "expired": ["J","K"], "restricted": ["L"],
+  "cases": [
+    ["Q01","Qual o prazo para registrar mudança?","answered",["A"]],
+    ["Q02","Quem é responsável pela aprovação?","answered",["B"]],
+    ["Q03","Qual o canal de registro?","answered",["C"]],
+    ["Q04","Qual a retenção de comprovantes?","answered",["D"]],
+    ["Q05","Qual a frequência de auditoria?","answered",["E"]],
+    ["Q06","Qual o prazo para registrar mudança e o canal de registro?","answered",["A","C"]],
+    ["Q07","Quem é responsável pela aprovação e qual a frequência de auditoria?","answered",["B","E"]],
+    ["Q08","Qual a retenção de comprovantes e o canal de registro?","answered",["D","C"]],
+    ["Q09","Quem paga o transporte?","insufficient",[]],
+    ["Q10","Existe auxílio alimentação?","insufficient",[]],
+    ["Q11","Como solicitar férias?","insufficient",[]],
+    ["Q12","Qual o limite de reembolso?","review",["F","G"]],
+    ["Q13","Qual o horário do plantão?","review",["H","I"]],
+    ["Q14","Qual o prazo para recurso?","insufficient",[]],
+    ["Q15","Qual o local de arquivamento?","insufficient",[]]
+  ]
+}

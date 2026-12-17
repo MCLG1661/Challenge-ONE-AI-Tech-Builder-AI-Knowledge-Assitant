@@ -1,0 +1,10 @@
+[
+ ["V01","Quem é o gerente de operações?","insufficient",[]],
+ ["V02","Em qual plataforma registro o pedido?","answered",["C"]],
+ ["V03","Por quanto tempo devo conservar os comprovantes e qual é o canal de registro?","answered",["D","C"]],
+ ["V04","Qual é a taxa cobrada para aprovar o pedido?","insufficient",[]],
+ ["V05","Qual a duração de uma auditoria?","insufficient",[]],
+ ["V06","Quanto posso receber de reembolso?","review",["F","G"]],
+ ["V07","Quantos dias úteis tenho para registrar a mudança?","answered",["A"]],
+ ["V08","Como recuperar a senha do portal de registro?","insufficient",[]]
+]
