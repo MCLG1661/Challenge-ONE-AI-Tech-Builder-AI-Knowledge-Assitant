@@ -1,7 +1,9 @@
-"""Separate commercial staging app: identity and approval only."""
+"""Separate commercial staging app: identity, approval and private text workspace."""
 import os
 import streamlit as st
-from auth_client import AuthClient, ApiError
+from auth_client import ApiError
+from workspace_client import WorkspaceClient
+from workspace_ui import workspace
 
 st.set_page_config(page_title="AI Knowledge Assistant · Prime Performance", page_icon="📚", layout="wide")
 state = st.session_state
@@ -49,7 +51,7 @@ if setting("KA_STAGING_ENABLED").lower() != "true":
     st.info(t("Ambiente de desenvolvimento desativado.", "Staging environment is disabled."))
     st.stop()
 try:
-    client = AuthClient(setting("SUPABASE_URL"), setting("SUPABASE_PUBLISHABLE_KEY"))
+    client = WorkspaceClient(setting("SUPABASE_URL"), setting("SUPABASE_PUBLISHABLE_KEY"))
 except ValueError:
     st.error(t("Configure o projeto Supabase de desenvolvimento.", "Configure the staging Supabase project."))
     st.stop()
@@ -142,8 +144,8 @@ with left, st.container(border=True):
                     "approved": t("Aprovado", "Approved")}
         st.write(statuses[account["status"]])
         if account["access_granted"]:
-            st.success(t("Acesso autorizado. Módulo documental em implementação.",
-                         "Access authorized. Document workspace under development."))
+            st.success(t("Acesso autorizado.",
+                         "Access authorized."))
         elif account["status"] == "approved":
             st.warning(t("A assinatura ou demonstração não está vigente.", "Subscription or trial is not active."))
         elif account["status"] == "pending":
@@ -157,6 +159,9 @@ with right, st.container(border=True):
     st.write(t("Acesso individual com confirmação de e-mail. Aprovações e bloqueios são verificados no banco.",
                "Individual access with email verification. Approvals and blocks are checked in the database."))
     st.caption(t("Sessões expiram; entre novamente quando necessário.", "Sessions expire; sign in again when needed."))
+
+if account and account["access_granted"]:
+    workspace(client, token, account, t, show_error)
 
 if admin:
     st.subheader(t("Administração de clientes", "Customer administration"))
