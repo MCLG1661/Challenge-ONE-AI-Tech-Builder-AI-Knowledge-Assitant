@@ -26,12 +26,14 @@ def render_answer(answer, sources):
             labels.append(label)
         return " · ".join(labels)
 
+    answer = re.sub(r"(?i)(?<=\])\s*\((?:pág|page|p)s?\.?\s*\d+(?:[-–, ]+\d+)*\)", "", answer)
     annotated = re.sub(r"\[(\d{1,3}(?:,\s*\d{1,3})*)\]", citation, answer)
     # Escape all model output before adding only our own formatting.
     safe = html.escape(annotated)
     safe = re.sub(r"(?m)^[ \t]*[*-][ \t]+", "• ", safe)
     safe = re.sub(r"\*\*([^*\n]+)\*\*", r"<strong>\1</strong>", safe)
     safe = re.sub(r"(?m)^#{1,6} (.+)$", r"<strong>\1</strong>", safe)
+    safe = re.sub(r"(?<!\*)\*(?!\s)([^*\n]+?)(?<!\s)\*(?!\*)", r"<em>\1</em>", safe)
     st.html(f'<div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65">{safe}</div>')
     return annotated
 
@@ -120,18 +122,21 @@ with library, st.container(border=True):
             st.error(t("Confira o formato e o texto. Limites de 150 páginas por PDF e 180 trechos por sessão.",
                        "Check file format and text. Limit of 150 pages per PDF and 180 excerpts per session."))
         else:
-            state.notice = len(updated) - len(state.rows)
+            state.notice = updated != state.rows
             state.rows, state.vectors, state.result = updated, None, None
             state.upload_id += 1
             forget_consent()
             st.rerun()
     if "notice" in state:
         n = state.pop("notice")
-        st.success(t(f"Novos trechos · {n}", f"New excerpts · {n}") if n else
+        st.success(t("Base atualizada.", "Library updated.") if n else
                    t("Arquivos já adicionados.", "Files already added."))
     names = {row[0]: row[1] for row in state.rows}
     st.write(t(f"Documentos · {len(names)}   /   Trechos · {len(state.rows)}",
                f"Documents · {len(names)}   /   Excerpts · {len(state.rows)}"))
+    if any(len(r) == 4 and r[1].lower().endswith(".pdf") for r in state.rows):
+        st.info(t("Reenvie os PDFs antigos e clique em Adicionar à base para incluir as páginas nas fontes.",
+                  "Upload older PDFs again and add them to the library to include page numbers."))
     for name in names.values():
         st.text(name)
     with st.expander(t("Gerenciar base", "Manage library")):
