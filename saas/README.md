@@ -52,3 +52,6 @@
 - The app is not connected to a Supabase project by this implementation. Live provider and browser acceptance, privacy/legal review, and independent security review remain release gates. No paid services or customer documents.
 
 **Próxima entrega:** validar o ambiente Supabase real (Auth, Storage, RLS, SMTP, geração e consumo); evoluir retenção/privacidade e cobrança, sem contratar serviços pagos.
+
+## Commercial upgrade (006)
+For the already initialized 001–005 staging environment, run only `migrations/006_commercial_privacy.sql` once after CI. This additive migration implements the operator-recorded Asaas receipt/paid-period ledger (billing off and price unset by default), account-level subscription control, owner privacy request status, paginated owner data exports and individual history deletion, and grouped-reference validation. Existing trial data is not reset. The app remains available before migration 006; new panels appear only after detecting its RPC. See [commercial release checklist](commercial/RELEASE.md) and [draft bilingual notices](commercial/PRIVACY_TERMS_DRAFT.md). No automatic payment, complete erasure, legal certification or live production approval is implied.

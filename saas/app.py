@@ -2,7 +2,8 @@
 import os
 import streamlit as st
 from auth_client import ApiError
-from generation_client import GenerationClient
+from commercial_client import CommercialClient
+from commercial_ui import commercial_status, customer_commercial, admin_billing, admin_privacy
 from workspace_ui import workspace
 
 st.set_page_config(page_title="AI Knowledge Assistant · Prime Performance", page_icon="📚", layout="wide")
@@ -51,7 +52,7 @@ if setting("KA_STAGING_ENABLED").lower() != "true":
     st.info(t("Ambiente de desenvolvimento desativado.", "Staging environment is disabled."))
     st.stop()
 try:
-    client = GenerationClient(setting("SUPABASE_URL"), setting("SUPABASE_PUBLISHABLE_KEY"))
+    client = CommercialClient(setting("SUPABASE_URL"), setting("SUPABASE_PUBLISHABLE_KEY"))
 except ValueError:
     st.error(t("Configure o projeto Supabase de desenvolvimento.", "Configure the staging Supabase project."))
     st.stop()
@@ -83,8 +84,8 @@ if not state.get("ka_token"):
                     st.rerun()
                 elif mode == "signup":
                     client.signup(email, password)
-                    st.success(t("Se elegível, você receberá um código. Use Confirmar e-mail.",
-                                 "If eligible, you will receive a code. Use Verify email."))
+                    st.success(t("Se elegível, você receberá um e-mail. Abra o link de confirmação ou use Confirmar e-mail se receber um código.",
+                                 "If eligible, you will receive an email. Open the confirmation link, or use Verify email if you receive a code."))
                 elif mode == "verify":
                     client.verify_email(email, code)
                     st.success(t("E-mail confirmado. Use Entrar.", "Email verified. Use Sign in."))
@@ -98,8 +99,8 @@ if not state.get("ka_token"):
             except (ApiError, ValueError) as err:
                 # Avoid account enumeration in public email request responses.
                 if mode in ("signup", "recovery") and isinstance(err, ApiError) and err.status in (400, 404, 422):
-                    st.info(t("Se elegível, você receberá um código por e-mail.",
-                              "If eligible, you will receive an email code."))
+                    st.info(t("Se elegível, você receberá instruções por e-mail.",
+                              "If eligible, you will receive instructions by email."))
                 else:
                     show_error(err)
     st.markdown("[Prime Performance Digital](https://primeperformancedigital.com.br/)")
@@ -124,6 +125,8 @@ except ApiError as err:
         st.rerun()
     show_error(err)
     st.stop()
+
+commercial = commercial_status(client, token)
 
 left, right = st.columns([5, 3])
 with left, st.container(border=True):
@@ -160,12 +163,14 @@ with right, st.container(border=True):
                "Individual access with email verification. Approvals and blocks are checked in the database."))
     st.caption(t("Sessões expiram; entre novamente quando necessário.", "Sessions expire; sign in again when needed."))
 
+customer_commercial(client, token, account, commercial, t, show_error)
+
 if account and account["access_granted"]:
     workspace(client, token, account, t, show_error,
               originals_enabled=setting("KA_ORIGINALS_ENABLED").lower()=="true",
               generation_enabled=setting("KA_GEMINI_ENABLED").lower()=="true",
               generation_gate=setting("KA_GENERATION_GATE_SECRET"),
-              gemini_key=setting("KA_GEMINI_API_KEY"))
+              gemini_key=setting("KA_GEMINI_API_KEY"),admin=admin)
 
 if admin:
     st.subheader(t("Administração de clientes", "Customer administration"))
@@ -191,7 +196,9 @@ if admin:
                 if desired:
                     client.admin_set_status(token, item["id"], desired)
                     st.rerun()
+                admin_billing(client,token,item,commercial,t,show_error)
     except ApiError as err:
         show_error(err)
+    admin_privacy(client,token,commercial,t,show_error)
 
 st.markdown("[Prime Performance Digital](https://primeperformancedigital.com.br/)")

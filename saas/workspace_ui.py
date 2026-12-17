@@ -7,11 +7,11 @@ import streamlit as st
 from auth_client import ApiError
 from workspace_client import prepare_upload, local_query
 from originals_client import persist_original, delete_with_original
-from generation_client import guarded_generate
+from generation_client import guarded_generate, generation_config_issue
 
 
 def workspace(client, token, account, t, show_error, originals_enabled=False,
-              generation_enabled=False,generation_gate="",gemini_key=""):
+              generation_enabled=False,generation_gate="",gemini_key="",admin=False):
     aid = account["id"]
     st.subheader(t("Base documental privada", "Private document library"))
     if originals_enabled:
@@ -103,11 +103,16 @@ def workspace(client, token, account, t, show_error, originals_enabled=False,
                     show_error(err)
 
     st.subheader(t("Consultar documentos", "Search documents"))
-    generation_ready = generation_enabled and bool(generation_gate and gemini_key)
+    issue = generation_config_issue(generation_enabled,generation_gate,gemini_key)
+    generation_ready = issue is None
     st.caption(t("Busca semântica local (com alternativa por palavras-chave).",
                  "Local semantic retrieval (with keyword fallback)."))
     if not generation_ready:
         st.caption(t("Gemini desativado.", "Gemini disabled."))
+        if admin:
+            st.caption({"disabled":t("Admin: KA_GEMINI_ENABLED está desativado.","Admin: KA_GEMINI_ENABLED is off."),
+                        "gate":t("Admin: credencial interna ausente ou em formato inválido.","Admin: internal credential missing or malformed."),
+                        "key":t("Admin: chave Gemini ausente ou marcador não substituído.","Admin: Gemini key missing or placeholder not replaced.")}[issue])
     with st.form("ka_query", clear_on_submit=True):
         question = st.text_area(t("Pergunta", "Question"), max_chars=2000)
         consent = st.checkbox(t("Enviar esta pergunta e até cinco trechos ao Gemini para gerar uma resposta. Use apenas dados fictícios.",
@@ -123,7 +128,7 @@ def workspace(client, token, account, t, show_error, originals_enabled=False,
                     answer = guarded_generate(client,token,aid,request_id,generation_gate,gemini_key,
                                               True,generate,st.session_state.lang=="EN")
                     st.subheader(t("Resposta gerada", "Generated answer"))
-                    st.text(answer)
+                    st.text(answer.replace("**",""))
                     st.caption(t("Confira as referências nos trechos. A IA pode cometer erros.",
                                  "Check references against the excerpts. AI can make mistakes."))
                 except ApiError:
@@ -155,7 +160,7 @@ def workspace(client, token, account, t, show_error, originals_enabled=False,
                               "error":t("Falha","Failed"),"success":t("Resposta gerada","Generated answer")}.get(item["status"],item["status"])
                     st.caption(f"{item['created_at']} · {status}")
                     if item.get("answer"):
-                        st.text(item["answer"])
+                        st.text(item["answer"].replace("**",""))
                     for ref in item["source_refs"]:
                         st.text(f"{ref['name']} · {t('trecho','excerpt')} {ref['ordinal']}"
                                 + (f" · {t('pág.','p.')} {ref['page']}" if ref["page"] else ""))

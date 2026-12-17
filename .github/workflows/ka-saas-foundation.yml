@@ -54,4 +54,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f saas/tests/sql/acceptance.sql
           psql -v ON_ERROR_STOP=1 -f saas/tests/sql/workspace.sql
           psql -v ON_ERROR_STOP=1 -f saas/tests/sql/originals_generation.sql
+          psql -v ON_ERROR_STOP=1 -f saas/migrations/006_commercial_privacy.sql
+          psql -v ON_ERROR_STOP=1 -f saas/tests/sql/commercial_privacy.sql
           bash saas/tests/sql/concurrency.sh
