@@ -9,9 +9,13 @@
 ![RAG](docs/badges/badge-094906f85b7e5d00532b.svg)
 ![Google Drive](docs/badges/badge-a0031782e37c0cc6e1b2.svg)
 
+[Ver a interface em português](#interface-principal) · [Exemplo com fontes](#exemplo-de-consulta-e-resposta)
+
 ## English Overview
 
 A retrieval-augmented generation assistant for building a searchable document collection. It uses embeddings, FAISS, and Google Gemini to support semantic retrieval and contextual questions and answers.
+
+Choose **EN** to switch the workspace to English. Each new question sends the question and retrieved excerpts to Gemini. The language switch preserves the original documents, filenames and previous answer. Ask again to generate a new answer in the selected language.
 
 ---
 
@@ -237,15 +241,17 @@ Como a aplicação utiliza uma instância temporária do Gradio, o endereço pú
 
 ### Interface principal
 
-A interface permite importar documentos de uma pasta, adicionar documentos e realizar consultas em linguagem natural.
+Selecione **PT** ou **EN** no cabeçalho. A preferência vale para a sessão da aba. Importe uma pasta de Meu Drive ou adicione arquivos PDF, DOCX, TXT e MD. No celular, a consulta aparece antes da biblioteca.
 
-![Interface principal do AI Knowledge Assistant](docs/prints/Alura-Agente-Imagem-do-Agente.png)
+O idioma afeta as próximas respostas. A troca preserva a pergunta digitada, os documentos, os nomes dos arquivos e a resposta já exibida. Cada consulta envia ao Gemini a pergunta e até cinco trechos recuperados. Use somente documentos autorizados.
+
+![Interface principal do AI Knowledge Assistant](docs/prints/knowledge-pt.jpg)
 
 ### Exemplo de consulta e resposta
 
-O exemplo abaixo demonstra uma consulta realizada sobre a base documental e a resposta contextualizada gerada pelo assistente.
+As duas capturas mostram a interface real em execução local com arquivos fictícios e resposta simulada. A lista de trechos identifica os documentos consultados. A similaridade mede a proximidade com a pergunta e não garante que a resposta esteja correta.
 
-![Exemplo de consulta ao AI Knowledge Assistant](docs/prints/Alura-Agente-Imagem-Pergunta-Respondida.png)
+![Exemplo de consulta ao AI Knowledge Assistant](docs/prints/knowledge-resposta.jpg)
 
 ---
 
@@ -299,7 +305,7 @@ Credenciais e chaves de API não devem ser armazenadas diretamente no código ne
 Para executar no Google Colab, configure o Secret `ALURA_AGENTE_API_KEY` e execute a instalação em uma célula separada:
 
 ```python
-!pip install -q -U gradio faiss-cpu sentence-transformers pypdf python-docx google-genai
+!pip install -q -U "gradio==6.33.1" faiss-cpu sentence-transformers pypdf python-docx google-genai
 ```
 
 Ao iniciar a interface, defina uma senha forte no prompt do Colab. O login do Gradio utiliza o usuário `admin` e essa senha, sem gravá-la no repositório. Compartilhe o link e as credenciais apenas com pessoas autorizadas a consultar e modificar a base. A interface utiliza uma única base compartilhada, sem isolamento entre usuários autenticados. Carregue somente arquivos de persistência confiáveis, pois o código utiliza pickle.
