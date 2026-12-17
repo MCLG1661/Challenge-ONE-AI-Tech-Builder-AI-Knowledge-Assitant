@@ -121,3 +121,6 @@ Tag v0.1.0-rc.1 resolved via GitHub commit lookup to 1eec099402e4020ffae56460184
 
 ## PKI-031
 Prepared commercial pilot scope, proposed pricing hypothesis, synthetic demo and acceptance criteria in docs/PKI_COMMERCIAL_PILOT.md. LinkedIn announcement drafted, not posted. No client, sale or market validation claimed. No runtime changes or release tag movement.
+
+## PKI-032 — Consolidation and handoff
+Operator elected to archive this conversation and centralize continuity in PKI-Evolução. Reconcile actual repository state and any subsequent work in that conversation before making changes. Preserve validated local MVP, 37-test evidence, real Gemini acceptance, release tag v0.1.0-rc.1 (1eec099), and previously deployed bilingual Prime Performance portfolio. Commercial pilot proposal and PT/EN LinkedIn drafts exist; actual LinkedIn publication and definitive visual identity were not independently confirmed in this conversation. Check existing assets and publication evidence before creating replacements. Remote hosting and production acceptance were deferred; PR4 was draft at last recorded inspection. Do not repeat validated tests or deploy unless changes or concrete evidence require it. No new implementation, tag movement or deployment performed by this handoff.
