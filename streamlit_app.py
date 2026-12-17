@@ -1,4 +1,6 @@
 import hmac
+import html
+import re
 import os
 import time
 
@@ -8,6 +10,30 @@ from knowledge_search import add, retrieve, generate
 st.set_page_config(page_title="AI Knowledge Assistant · Prime Performance", layout="wide",
                    page_icon="📚")
 state = st.session_state
+
+
+def render_answer(answer, sources):
+    def citation(match):
+        labels = []
+        for item in match[1].split(","):
+            index = int(item)
+            if not 1 <= index <= len(sources):
+                return match[0]
+            row = sources[index - 1]
+            label = f"[{index}]"
+            if len(row) > 4 and row[4]:
+                label += f" {t('pág.', 'p.')} {row[4]}"
+            labels.append(label)
+        return " · ".join(labels)
+
+    annotated = re.sub(r"\[(\d{1,3}(?:,\s*\d{1,3})*)\]", citation, answer)
+    # Escape all model output before adding only our own formatting.
+    safe = html.escape(annotated)
+    safe = re.sub(r"(?m)^[ \t]*[*-][ \t]+", "• ", safe)
+    safe = re.sub(r"\*\*([^*\n]+)\*\*", r"<strong>\1</strong>", safe)
+    safe = re.sub(r"(?m)^#{1,6} (.+)$", r"<strong>\1</strong>", safe)
+    st.html(f'<div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65">{safe}</div>')
+    return annotated
 
 
 def secret(name):
@@ -179,7 +205,9 @@ with workspace, st.container(border=True):
             detail = issues.get(status, ("Falha no serviço. Tente mais tarde.", "Service error. Try later."))
             st.warning(f"{label} · {t(*detail)}")
         if answer:
-            st.text(answer)
+            answer = render_answer(answer, sources)
+            st.caption(t("Os números entre colchetes identificam as fontes abaixo.",
+                         "Numbers in brackets refer to the sources below."))
         report = [query, answer or ""]
         for i, (_, name, number, text, *pages) in enumerate(sources, 1):
             ref = f"[{i}] {name} · {t('trecho', 'excerpt')} {number}"
