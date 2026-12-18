@@ -1,17 +1,29 @@
 import {SITE,HOOK,config,digest,events,rpc,operation,provider,bodyToken,readBody,ownHook,checkoutPayload,checkoutUrl,safeId,reply} from './_billing.js';
+import {PROJECT_KEY} from '../../src/config.js';
 export async function onRequestPost({request,env}){
+ let adminSetup=false,step='unknown';
  try{
   if(request.headers.get('Origin')!==SITE||new URL(request.url).origin!==SITE)return reply({error:'denied'},403);
-  const c=await config(env),token=bodyToken(request),{action}=await readBody(request);
-  if(await rpc(c,token,'ka_release_state')!=='production')return reply({error:'denied'},403);
+  const token=bodyToken(request),{action}=await readBody(request);
   if(action==='setup'){
-   if(await rpc(c,token,'ka_is_admin')!==true)return reply({error:'denied'},403);
+   // Authenticate the administrator using the project's already-public key, before revealing diagnostic status.
+   const auth={key:PROJECT_KEY};
+   if(await rpc(auth,token,'ka_release_state')!=='production'||await rpc(auth,token,'ka_is_admin')!==true)return reply({error:'denied'},403);
+   adminSetup=true;
+   if(env.KA_PRODUCTION_ENABLED!=='true')return reply({error:'setup_KA_PRODUCTION_ENABLED'},422);
+   if(env.KA_ASAAS_PRODUCTION_AUTHORIZED!=='true')return reply({error:'setup_KA_ASAAS_PRODUCTION_AUTHORIZED'},422);
+   if(env.KA_SUPABASE_PUBLISHABLE_KEY!==PROJECT_KEY)return reply({error:'setup_KA_SUPABASE_PUBLISHABLE_KEY'},422);
+   if(typeof env.KA_ASAAS_PRODUCTION_API_KEY!=='string'||!env.KA_ASAAS_PRODUCTION_API_KEY.startsWith('$aact_prod_')||env.KA_ASAAS_PRODUCTION_API_KEY.length<20)return reply({error:'setup_KA_ASAAS_PRODUCTION_API_KEY'},422);
+   step='config';const c=await config(env);
    // Update exactly one existing Knowledge webhook, never create another.
-   const w=await ownHook(c),updated=await provider(c,'/webhooks/'+encodeURIComponent(w.id),'PUT',{url:HOOK,enabled:true,authToken:c.hook,events,sendType:'SEQUENTIALLY',interrupted:false});
-   if(updated.id!==w.id||updated.url!==HOOK||updated.enabled!==true)throw Error('webhook');
-   if(await rpc(c,token,'ka_checkout_configure',{digest_hex:await digest(c.proof),hook:w.id})!==true)throw Error('database');
+   step='list_webhooks';const w=await ownHook(c);
+   step='update_webhook';const updated=await provider(c,'/webhooks/'+encodeURIComponent(w.id),'PUT',{url:HOOK,enabled:true,authToken:c.hook,events,sendType:'SEQUENTIALLY',interrupted:false});
+   step='verify_webhook';if(updated.id!==w.id||updated.url!==HOOK||updated.enabled!==true)throw Error('webhook');
+   step='register_webhook';if(await rpc(c,token,'ka_checkout_configure',{digest_hex:await digest(c.proof),hook:w.id})!==true)throw Error('database');
    return reply({ready:true});
   }
+  const c=await config(env);
+  if(await rpc(c,token,'ka_release_state')!=='production')return reply({error:'denied'},403);
   const state=await rpc(c,token,'ka_checkout_status');
   if(!state.ready||!state.eligible)return reply({error:'unavailable'},403);
   if(action==='create_checkout'){
@@ -34,5 +46,12 @@ export async function onRequestPost({request,env}){
    return reply({canceled:true});
   }
   return reply({error:'invalid'},400);
- }catch(e){return reply({error:e.message==='knowledge_webhook_not_unique'?'knowledge_webhook_not_unique':'unable_to_complete'},422)}
+ }catch(e){
+  if(adminSetup){
+   if(e.message==='knowledge_webhook_not_unique')return reply({error:'knowledge_webhook_not_unique'},422);
+   const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?'_'+e.status:'';
+   return reply({error:'setup_'+step+status},422);
+  }
+  return reply({error:'unable_to_complete'},422);
+ }
 }

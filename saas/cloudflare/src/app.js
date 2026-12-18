@@ -150,8 +150,14 @@ async function mfa(p,user){
 }
 async function billingAction(action){
  const res=await fetch('/api/checkout',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action}),redirect:'error',cache:'no-store'});
- const result=await res.json();
- if(!res.ok){if(result.error==='knowledge_webhook_not_unique')throw Error('knowledge_webhook_not_unique');throw Error('payment')}
+ let result;
+ try{result=await res.json()}catch{if(action==='setup')throw Error('setup_response_'+res.status);throw Error('payment')}
+ if(!res.ok){
+  if(result.error==='knowledge_webhook_not_unique')throw Error('knowledge_webhook_not_unique');
+  if(action==='setup'&&/^setup_(KA_PRODUCTION_ENABLED|KA_ASAAS_PRODUCTION_AUTHORIZED|KA_SUPABASE_PUBLISHABLE_KEY|KA_ASAAS_PRODUCTION_API_KEY|config|list_webhooks|update_webhook|verify_webhook|register_webhook)(_[45][0-9]{2})?$/.test(result.error||''))throw Error(result.error);
+  if(action==='setup')throw Error('setup_response_'+res.status);
+  throw Error('payment')
+ }
  return result;
 }
 async function customerPrivacy(parent,commercial,account){
@@ -244,7 +250,7 @@ async function admin(parent,commercial){
   if(production)button(p,t('Ativar checkout do Knowledge (sem cobrança)','Enable Knowledge checkout (no charge)'),async()=>{
     try{const r=await billingAction('setup');if(r.ready!==true)throw Error('payment');
       report(t('Checkout ativado. Somente o webhook do Knowledge foi configurado. Nenhuma cobrança criada.','Checkout enabled. Only the Knowledge webhook was configured. No charge created.'));await render();
-    }catch(e){report(e.message==='knowledge_webhook_not_unique'?t('Webhook do Knowledge não identificado de forma única na conta Asaas. Nenhum webhook criado ou alterado.','Knowledge webhook was not uniquely identified. No webhook created or changed.'):t('Não foi possível ativar o checkout. Confira a chave do Knowledge e o webhook existente.','Checkout could not be enabled. Check the Knowledge key and existing webhook.'),'error');await render();}
+    }catch(e){report(e.message==='knowledge_webhook_not_unique'?t('Webhook do Knowledge não identificado de forma única na conta Asaas. Nenhum webhook criado ou alterado.','Knowledge webhook was not uniquely identified. No webhook created or changed.'):t('Falha na ativação do checkout. Código: ','Checkout setup failed. Code: ')+(/^setup_[A-Za-z0-9_]+$/.test(e.message)?e.message:'setup_network'),'error');await render();}
   });
   if(production)button(p,t('Validar conexão Asaas (sem cobrança)','Validate Asaas connection (no charge)'),async()=>{
     try{
