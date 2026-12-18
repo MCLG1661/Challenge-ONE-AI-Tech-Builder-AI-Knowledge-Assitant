@@ -89,68 +89,72 @@ except ValueError:
     st.stop()
 
 if not state.get("ka_token"):
-    mode = st.radio(t("Acesso", "Access"), ("login", "signup", "verify", "recovery", "reset"),
-                    format_func=lambda m: {
-                        "login": t("Entrar", "Sign in"), "signup": t("Cadastrar", "Sign up"),
-                        "verify": t("Confirmar e-mail", "Verify email"),
-                        "recovery": t("Recuperar senha", "Forgot password"),
-                        "reset": t("Redefinir senha", "Reset password")
-                    }[m], horizontal=True)
-    with st.form("ka_auth_" + mode, clear_on_submit=True):
-        email = st.text_input(t("E-mail", "Email"), max_chars=254).strip()
-        password = st.text_input(t("Senha", "Password"), type="password", max_chars=128) if mode == "login" else ""
-        if mode in ("signup", "reset"):
-            password = st.text_input(t("Nova senha (mín. 12 caracteres)", "New password (min. 12 characters)"),
-                                     type="password", max_chars=128)
-            confirm = st.text_input(t("Confirmar senha", "Confirm password"), type="password", max_chars=128)
-        code = st.text_input(t("Código do e-mail", "Email code"), max_chars=10) if mode in ("verify", "reset") else ""
-        if st.form_submit_button(t("Continuar", "Continue"), type="primary"):
-            try:
-                if not valid_email(email):
-                    st.error(t("Informe um e-mail válido.", "Enter a valid email address."))
-                    st.stop()
-                if mode in ("signup", "reset"):
-                    if not valid_password(password):
-                        st.error(t("A nova senha precisa ter de 12 a 128 caracteres.", "The new password must have 12 to 128 characters."))
+    auth_surface = st.empty()
+    with auth_surface.container():
+        mode = st.radio(t("Acesso", "Access"), ("login", "signup", "verify", "recovery", "reset"),
+                        format_func=lambda m: {
+                            "login": t("Entrar", "Sign in"), "signup": t("Cadastrar", "Sign up"),
+                            "verify": t("Confirmar e-mail", "Verify email"),
+                            "recovery": t("Recuperar senha", "Forgot password"),
+                            "reset": t("Redefinir senha", "Reset password")
+                        }[m], horizontal=True)
+        with st.form("ka_auth_" + mode, clear_on_submit=True):
+            email = st.text_input(t("E-mail", "Email"), max_chars=254).strip()
+            password = st.text_input(t("Senha", "Password"), type="password", max_chars=128) if mode == "login" else ""
+            if mode in ("signup", "reset"):
+                password = st.text_input(t("Nova senha (mín. 12 caracteres)", "New password (min. 12 characters)"),
+                                         type="password", max_chars=128)
+                confirm = st.text_input(t("Confirmar senha", "Confirm password"), type="password", max_chars=128)
+            code = st.text_input(t("Código do e-mail", "Email code"), max_chars=10) if mode in ("verify", "reset") else ""
+            if st.form_submit_button(t("Continuar", "Continue"), type="primary"):
+                try:
+                    if not valid_email(email):
+                        st.error(t("Informe um e-mail válido.", "Enter a valid email address."))
                         st.stop()
-                    if password != confirm:
-                        st.error(t("As senhas não coincidem.", "The passwords do not match."))
-                        st.stop()
-                if mode in ("verify", "reset"):
-                    code = code.strip()
-                    if not verified_code(code):
-                        st.error(t("Informe o código numérico recebido por e-mail.", "Enter the numeric code received by email."))
-                        st.stop()
-                if mode == "login":
-                    token = client.login(email, password)
-                    client.user(token)
-                    state.ka_token = token
-                    st.rerun()
-                elif mode == "signup":
-                    client.signup(email, password)
-                    st.success(t("Se elegível, você receberá um e-mail. Abra o link de confirmação ou use Confirmar e-mail se receber um código.",
-                                 "If eligible, you will receive an email. Open the confirmation link, or use Verify email if you receive a code."))
-                elif mode == "verify":
-                    client.verify_email(email, code)
-                    st.success(t("E-mail confirmado. Use Entrar.", "Email verified. Use Sign in."))
-                elif mode == "recovery":
-                    client.send_recovery(email)
-                    st.success(t("Se a conta existir, enviaremos um código. Use Redefinir senha.",
-                                 "If the account exists, a code will be sent. Use Reset password."))
-                else:
-                    client.recover(email, code, password)
-                    st.success(t("Senha atualizada. Entre novamente.", "Password updated. Sign in again."))
-            except (ApiError, ValueError) as err:
-                # Avoid account enumeration in public email request responses.
-                if mode in ("signup", "recovery") and isinstance(err, ApiError) and err.status in (400, 404, 422):
-                    st.info(t("Se elegível, você receberá instruções por e-mail.",
-                              "If eligible, you will receive instructions by email."))
-                elif mode == "reset":
-                    show_reset_error(err)
-                else:
-                    show_error(err)
-    st.markdown("[Prime Performance Digital](https://primeperformancedigital.com.br/)")
-    st.stop()
+                    if mode in ("signup", "reset"):
+                        if not valid_password(password):
+                            st.error(t("A nova senha precisa ter de 12 a 128 caracteres.", "The new password must have 12 to 128 characters."))
+                            st.stop()
+                        if password != confirm:
+                            st.error(t("As senhas não coincidem.", "The passwords do not match."))
+                            st.stop()
+                    if mode in ("verify", "reset"):
+                        code = code.strip()
+                        if not verified_code(code):
+                            st.error(t("Informe o código numérico recebido por e-mail.", "Enter the numeric code received by email."))
+                            st.stop()
+                    if mode == "login":
+                        token = client.login(email, password)
+                        # The authenticated workspace validates the token below in this same run.
+                        state.ka_token = token
+                        del token
+                    elif mode == "signup":
+                        client.signup(email, password)
+                        st.success(t("Se elegível, você receberá um e-mail. Abra o link de confirmação ou use Confirmar e-mail se receber um código.",
+                                     "If eligible, you will receive an email. Open the confirmation link, or use Verify email if you receive a code."))
+                    elif mode == "verify":
+                        client.verify_email(email, code)
+                        st.success(t("E-mail confirmado. Use Entrar.", "Email verified. Use Sign in."))
+                    elif mode == "recovery":
+                        client.send_recovery(email)
+                        st.success(t("Se a conta existir, enviaremos um código. Use Redefinir senha.",
+                                     "If the account exists, a code will be sent. Use Reset password."))
+                    else:
+                        client.recover(email, code, password)
+                        st.success(t("Senha atualizada. Entre novamente.", "Password updated. Sign in again."))
+                except (ApiError, ValueError) as err:
+                    # Avoid account enumeration in public email request responses.
+                    if mode in ("signup", "recovery") and isinstance(err, ApiError) and err.status in (400, 404, 422):
+                        st.info(t("Se elegível, você receberá instruções por e-mail.",
+                                  "If eligible, you will receive instructions by email."))
+                    elif mode == "reset":
+                        show_reset_error(err)
+                    else:
+                        show_error(err)
+    if not state.get("ka_token"):
+        st.markdown("[Prime Performance Digital](https://primeperformancedigital.com.br/)")
+        st.stop()
+    auth_surface.empty()
 
 token = state.ka_token
 def signout():
