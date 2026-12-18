@@ -13,8 +13,11 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 class ApiError(Exception):
     """Safe error: contains no provider response, token, email or password."""
 
-    def __init__(self, status=None):
+    def __init__(self, status=None, code=None):
         self.status = status
+        self.code = code if code in ("otp_expired", "same_password", "weak_password",
+                                     "reauthentication_needed", "reauthentication_not_valid") else None
+        self.phase = None
         super().__init__("Supabase request failed")
 
 
@@ -70,8 +73,16 @@ class AuthClient:
             return json.loads(raw) if raw else None
         except HTTPError as exc:
             status = exc.code
-            exc.close()
-            raise ApiError(status) from None
+            code = None
+            try:
+                payload = json.loads(exc.read(8192))
+                if isinstance(payload, dict):
+                    code = payload.get("error_code") or payload.get("code")
+            except (ValueError, OSError, TypeError):
+                pass
+            finally:
+                exc.close()
+            raise ApiError(status, code) from None
         except (URLError, OSError, ValueError, UnicodeError):
             raise ApiError() from None
 
@@ -112,10 +123,17 @@ class AuthClient:
     def recover(self, email, code, new_password):
         if not valid_email(email) or not verified_code(code) or not valid_password(new_password):
             raise ValueError("invalid recovery details")
-        token = self._token(self._call("/auth/v1/verify",
-                    body={"email": email, "token": code, "type": "recovery"}))
+        try:
+            token = self._token(self._call("/auth/v1/verify",
+                        body={"email": email, "token": code, "type": "recovery"}))
+        except ApiError as err:
+            err.phase = "recovery_verify"
+            raise
         try:
             self._call("/auth/v1/user", method="PUT", token=token, body={"password": new_password})
+        except ApiError as err:
+            err.phase = "recovery_update"
+            raise
         finally:
             self.logout(token)
 

@@ -98,8 +98,30 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ApiError) as caught:
             c.recover("t@example.com", "123456", "new-password-12")
         self.assertEqual(caught.exception.status, 400)
+        self.assertEqual(caught.exception.phase, "recovery_update")
         self.assertNotIn("sensitive", str(caught.exception))
         self.assertIn("/logout", o.requests[2][0].full_url)
+
+    def test_recovery_verification_error_is_safe_and_distinct(self):
+        err = HTTPError("https://test.supabase.co/auth/v1/verify", 403, "private", {},
+                        io.BytesIO(json.dumps({"error_code": "otp_expired", "msg": "private"}).encode()))
+        c, o = self.client(err)
+        with self.assertRaises(ApiError) as caught:
+            c.recover("t@example.com", "123456", "new-password-12")
+        self.assertEqual(caught.exception.phase, "recovery_verify")
+        self.assertEqual(caught.exception.code, "otp_expired")
+        self.assertNotIn("private", str(caught.exception))
+        self.assertEqual(len(o.requests), 1)
+
+    def test_recovery_password_policy_error_is_safe(self):
+        err = HTTPError("https://test.supabase.co/auth/v1/user", 422, "private", {},
+                        io.BytesIO(json.dumps({"error_code": "same_password", "msg": "private"}).encode()))
+        c, o = self.client({"access_token": TOKEN}, err, None)
+        with self.assertRaises(ApiError) as caught:
+            c.recover("t@example.com", "123456", "new-password-12")
+        self.assertEqual(caught.exception.phase, "recovery_update")
+        self.assertEqual(caught.exception.code, "same_password")
+        self.assertIn("/logout", o.requests[-1][0].full_url)
 
     def test_status_fails_closed_on_bad_shape(self):
         c, _ = self.client({"status": "approved", "access_granted": "true"})

@@ -1,7 +1,7 @@
 """Separate commercial staging app: identity, approval and private text workspace."""
 import os
 import streamlit as st
-from auth_client import ApiError
+from auth_client import ApiError, valid_email, valid_password, verified_code
 from commercial_client import CommercialClient
 from asaas_reconciliation import AsaasReconciler, ReconciliationError
 from commercial_ui import commercial_status, customer_commercial, admin_billing, admin_privacy
@@ -44,6 +44,30 @@ def show_error(error):
                    "Unable to complete. Check your details or try again."))
 
 
+def show_reset_error(error):
+    if not isinstance(error, ApiError) or error.status == 429:
+        show_error(error)
+    elif error.phase == "recovery_verify":
+        if error.status in (400, 401, 403, 404, 422):
+            st.error(t("Código inválido ou vencido. Verifique se usou o código mais recente e o mesmo e-mail.",
+                       "Invalid or expired code. Check that you used the latest code and the same email."))
+        else:
+            st.error(t("Falha ao verificar o código no serviço de autenticação.",
+                       "The authentication service could not verify the code."))
+    elif error.phase == "recovery_update":
+        if error.code == "same_password":
+            st.error(t("A nova senha deve ser diferente da anterior. Solicite um novo código antes de redefinir.",
+                       "The new password must differ from the old one. Request a new code before resetting."))
+        elif error.code == "weak_password":
+            st.error(t("A senha não atende às regras de segurança. Escolha uma senha mais forte e solicite um novo código.",
+                       "The password does not meet security requirements. Choose a stronger password and request a new code."))
+        else:
+            st.error(t("O código foi validado, mas a alteração da senha não foi confirmada. Se o erro persistir, contate o suporte.",
+                       "The code was verified, but the password change was not confirmed. Contact support if the error persists."))
+    else:
+        show_error(error)
+
+
 def clear_session():
     for name in list(state.keys()):
         if name != "lang":
@@ -82,8 +106,21 @@ if not state.get("ka_token"):
         code = st.text_input(t("Código do e-mail", "Email code"), max_chars=10) if mode in ("verify", "reset") else ""
         if st.form_submit_button(t("Continuar", "Continue"), type="primary"):
             try:
-                if mode in ("signup", "reset") and password != confirm:
-                    raise ValueError("password mismatch")
+                if not valid_email(email):
+                    st.error(t("Informe um e-mail válido.", "Enter a valid email address."))
+                    st.stop()
+                if mode in ("signup", "reset"):
+                    if not valid_password(password):
+                        st.error(t("A nova senha precisa ter de 12 a 128 caracteres.", "The new password must have 12 to 128 characters."))
+                        st.stop()
+                    if password != confirm:
+                        st.error(t("As senhas não coincidem.", "The passwords do not match."))
+                        st.stop()
+                if mode in ("verify", "reset"):
+                    code = code.strip()
+                    if not verified_code(code):
+                        st.error(t("Informe o código numérico recebido por e-mail.", "Enter the numeric code received by email."))
+                        st.stop()
                 if mode == "login":
                     token = client.login(email, password)
                     client.user(token)
@@ -108,6 +145,8 @@ if not state.get("ka_token"):
                 if mode in ("signup", "recovery") and isinstance(err, ApiError) and err.status in (400, 404, 422):
                     st.info(t("Se elegível, você receberá instruções por e-mail.",
                               "If eligible, you will receive instructions by email."))
+                elif mode == "reset":
+                    show_reset_error(err)
                 else:
                     show_error(err)
     st.markdown("[Prime Performance Digital](https://primeperformancedigital.com.br/)")
