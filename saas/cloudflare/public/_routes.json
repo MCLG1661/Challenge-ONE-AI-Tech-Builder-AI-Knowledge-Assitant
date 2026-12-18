@@ -1,1 +1,1 @@
-{"version":1,"include":["/api/reconcile"],"exclude":[]}
+{"version":1,"include":["/api/reconcile","/api/asaas-status"],"exclude":[]}

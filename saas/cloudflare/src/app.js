@@ -153,6 +153,15 @@ async function workspace(parent,account){
 }
 async function admin(parent,commercial){
   const p=section(parent,t('Administração de clientes','Customer administration'));put(p,'p',t('Apenas metadados de contas, sem acesso a documentos de clientes.','Account metadata only; no customer document access.'),{class:'muted'});pageInput(p,t('Página','Page'),adminPage,x=>adminPage=x);
+  if(production)button(p,t('Validar conexão Asaas (sem cobrança)','Validate Asaas connection (no charge)'),async()=>{
+    try{
+      const response=await fetch('/api/asaas-status',{method:'POST',headers:{Authorization:'Bearer '+token},redirect:'error',cache:'no-store'});
+      const result=await response.json();
+      const ok=response.ok&&result.connected===true;
+      report(ok?t('Asaas Produção: conexão validada. Nenhuma cobrança criada.','Asaas Production: connection validated. No charge created.'):t('Asaas não validado. Confira as variáveis de produção e a chave exclusiva na Cloudflare.','Asaas not validated. Check production variables and dedicated key in Cloudflare.'),ok?'success':'error');
+    }catch{report(t('Não foi possível validar a conexão Asaas.','Could not validate the Asaas connection.'),'error')}
+    await render();
+  },{secondary:true});
   for(const a of await rpc('ka_admin_list',{page_offset:(adminPage-1)*50})){
     const card=put(p,'div',null,{class:'card'});put(card,'h3',a.name);put(card,'p',statusLabel(a.status));put(card,'p',a.id,{class:'muted'});
     for(const [s,label] of [['approved',t('Aprovar','Approve')],['blocked',t('Bloquear','Block')]])button(card,label,async()=>{await rpc('ka_admin_set_status',{target_account:a.id,desired_status:s});report(t('Situação atualizada.','Account updated.'));await render()},{disabled:a.status===s,secondary:true});
