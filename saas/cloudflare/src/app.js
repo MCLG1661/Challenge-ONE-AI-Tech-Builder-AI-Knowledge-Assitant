@@ -86,6 +86,12 @@ async function mfa(p,user){
     if(!jwt(r?.access_token))throw new Error('mfa');token=r.access_token;await render();
   });
 }
+async function billingAction(action){
+ const res=await fetch('/api/checkout',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action}),redirect:'error',cache:'no-store'});
+ const result=await res.json();
+ if(!res.ok){if(result.error==='knowledge_webhook_not_unique')throw Error('knowledge_webhook_not_unique');throw Error('payment')}
+ return result;
+}
 async function customerPrivacy(parent,commercial,account){
   const p=details(parent,t('Plano e privacidade','Plan and privacy'));
   put(p,'p',t('Plano atual: ','Current plan: ')+(account.plan||'—'));
@@ -93,7 +99,27 @@ async function customerPrivacy(parent,commercial,account){
   if(commercial.period_end)put(p,'p',t('Fim do período: ','Period ends: ')+new Date(commercial.period_end).toLocaleString(lang==='EN'?'en-US':'pt-BR'));
   if(production&&commercial.enabled){
     put(p,'p',t('Starter mensal: ','Monthly Starter: ')+new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(commercial.price_cents/100));
-    put(p,'p',t('Pagamento através do Asaas após contato com a Prime. Não há cobrança automática.','Payment through Asaas after contacting Prime. No automatic charge.'));
+    let state=null;try{state=await rpc('ka_checkout_status')}catch{}
+    if(state?.ready&&state.eligible){
+      if(state.has_subscription){
+        put(p,'p',t('Renovação mensal pelo Asaas.','Monthly renewal through Asaas.'));
+        button(p,t('Cancelar renovação','Cancel renewal'),async()=>{
+          if(!window.confirm(t('Cancelar novas cobranças recorrentes? O período já pago será preservado.','Cancel future recurring charges? Your paid period will be preserved.')))return;
+          await billingAction('cancel_subscription');report(t('Renovação cancelada.','Renewal canceled.'));await render();
+        },{secondary:true});
+      }else if(state.state==='reserved'||state.state==='active'){
+        put(p,'p',t('Checkout em processamento. Aguarde a confirmação.','Checkout in progress. Await confirmation.'));
+      }else{
+        put(p,'p',t('Cartão de crédito, cobrança mensal recorrente pelo Asaas por até 12 meses, cancelável. O acesso pago depende da confirmação do pagamento.','Credit card, monthly recurring charges through Asaas for up to 12 months, cancellable. Paid access requires payment confirmation.'));
+        const agree=check(p,t('Autorizo iniciar a contratação da assinatura mensal.','I authorize starting the monthly subscription checkout.'));
+        button(p,state.state==='open'?t('Continuar pagamento no Asaas','Continue payment on Asaas'):t('Assinar Starter no Asaas','Subscribe to Starter on Asaas'),async()=>{
+          if(!agree.checked)throw Error('confirmation');
+          const result=await billingAction('create_checkout');const url=new URL(result.url);
+          if(url.origin!=='https://asaas.com'||url.pathname!=='/checkoutSession/show'||!uuid(url.searchParams.get('id')))throw Error('payment');
+          location.assign(url.href);
+        },{disabled:account.plan==='starter'&&commercial.period_end&&new Date(commercial.period_end)>new Date()});
+      }
+    }else put(p,'p',t('Pagamento através do Asaas após contato com a Prime.','Payment through Asaas after contacting Prime.'));
   }
   const k=select(p,t('Tipo de solicitação','Request type'),kinds(),'access_export');
   button(p,t('Registrar solicitação','Submit request'),async()=>{await rpc('ka_privacy_request',{kind:k.value});report(t('Solicitação registrada.','Request recorded.'));await render()});
@@ -153,6 +179,11 @@ async function workspace(parent,account){
 }
 async function admin(parent,commercial){
   const p=section(parent,t('Administração de clientes','Customer administration'));put(p,'p',t('Apenas metadados de contas, sem acesso a documentos de clientes.','Account metadata only; no customer document access.'),{class:'muted'});pageInput(p,t('Página','Page'),adminPage,x=>adminPage=x);
+  if(production)button(p,t('Ativar checkout do Knowledge (sem cobrança)','Enable Knowledge checkout (no charge)'),async()=>{
+    try{const r=await billingAction('setup');if(r.ready!==true)throw Error('payment');
+      report(t('Checkout ativado. Somente o webhook do Knowledge foi configurado. Nenhuma cobrança criada.','Checkout enabled. Only the Knowledge webhook was configured. No charge created.'));await render();
+    }catch(e){report(e.message==='knowledge_webhook_not_unique'?t('Webhook do Knowledge não identificado de forma única na conta Asaas. Nenhum webhook criado ou alterado.','Knowledge webhook was not uniquely identified. No webhook created or changed.'):t('Não foi possível ativar o checkout. Confira a chave do Knowledge e o webhook existente.','Checkout could not be enabled. Check the Knowledge key and existing webhook.'),'error');await render();}
+  });
   if(production)button(p,t('Validar conexão Asaas (sem cobrança)','Validate Asaas connection (no charge)'),async()=>{
     try{
       const response=await fetch('/api/asaas-status',{method:'POST',headers:{Authorization:'Bearer '+token},redirect:'error',cache:'no-store'});
