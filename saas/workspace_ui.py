@@ -11,12 +11,16 @@ from generation_client import guarded_generate, generation_config_issue
 
 
 def workspace(client, token, account, t, show_error, originals_enabled=False,
-              generation_enabled=False,generation_gate="",gemini_key="",admin=False):
+              generation_enabled=False,generation_gate="",gemini_key="",admin=False,production=False):
     aid = account["id"]
     st.subheader(t("Base documental privada", "Private document library"))
     if originals_enabled:
         st.caption(t("Trechos e originais podem ser armazenados no ambiente privado de teste.",
                      "Excerpts and originals can be stored in the private test environment."))
+    elif production:
+        st.caption(t("Somente trechos extraídos são armazenados. Conserve os originais. "
+                     "A consulta utiliza busca local, sem enviar trechos ao Gemini.",
+                     "Only extracted text is stored. Keep the originals. Retrieval runs locally without sending excerpts to Gemini."))
     else:
         st.caption(t("Somente trechos extraídos são persistidos. Conserve seus arquivos originais. "
                  "Use documentos fictícios ou de teste neste ambiente.",

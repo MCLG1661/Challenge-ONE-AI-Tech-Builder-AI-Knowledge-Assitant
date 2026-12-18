@@ -39,16 +39,28 @@ The app provides an authenticated queue for access/export, correction, deletion,
 4. Define approved retention schedule and processor agreements, transfer safeguards, incident procedures, privacy contact, organizational identity, legitimate legal bases and legal review. ANPD information: https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares.
 5. Only mark request resolved after verified fulfillment/communication; marking status is not automatic fulfillment. Draft notices are in PRIVACY_TERMS_DRAFT.md.
 
-## Single production gate (not a repeat of completed work)
-| Remaining prerequisite | Owner decision or access |
-| --- | --- |
-| Dedicated operational hosting, backups and uptime | Choose approved plan after confirming free-tier limitations; do not buy automatically. |
-| Transactional SMTP | Existing/new authorized email sender, SMTP configuration and deliverability/recovery test. New Supabase Free projects need custom SMTP/Send Email hook to edit templates. See https://supabase.com/docs/guides/auth/auth-email-templates and https://supabase.com/docs/guides/auth/auth-smtp. |
-| LLM production usage/data handling | Confirm provider commercial data terms, billing/limits, model availability and privacy review. Free Gemini input may be used to improve provider products; only fictitious data in staging. |
-| Tenant/Storage release | Run one live acceptance batch with two independent test identities, test actual Storage upload/download/delete and orphan handling. SQL fixture cannot stand in for hosted Storage service. |
-| Commercial billing | Price approved (R$ 39,90/month); authorize merchant fees, terms/cancellation and accounting, sandbox provider acceptance completed; production credential and real-payment authorization still required. |
-| Admin security and governance | MFA enforcement and verification for production operators, security review and approved privacy/terms, data retention and incident response. |
-| Production launch | Create separate production configuration; only after the previous gates. No merge or production activation by this upgrade. |
+## Controlled release (007) — no-cost constraint, 18 December 2026
+**No additional expenditure authorized**, including provider fees. This is a staged release, not a commercial activation. No new cloud project, paid hosting plan, API billing, real payment or recurring charge is authorized. Preserve the existing demonstration and CareerCompass, and keep real payment processing disabled.
 
-## EN summary
-The implemented MVP supports manual, server-verified Asaas reconciliation using a fixed read-only endpoint and a product/account-bound receipt, subscription access periods and a privacy request workflow. The approved Starter launch price is BRL 39.90/month (3,990 cents); actual billing remains default-disabled. The existing staging app remains for fictional data only. The external launch requirements above are real release gates, not completed validations. Production SMTP, original-file lifecycle, cross-account tests, provider data terms, merchant fee/terms approval and legal governance remain necessary. No automated recurring collection, provider cancellation/refunds or complete LGPD certification is claimed.
+- Streamlit Community Cloud's November 2025 [Terms of Use, Addendum §4](https://streamlit.io/terms-of-use) prohibit business use involving personal information and prohibit processing sensitive personal information. This login/private-document SaaS must NOT go live commercially there. The open-source Streamlit library can instead run on an authorized host. A container recipe is provided, with production off by default; no compatible no-additional-cost host has been confirmed and the image has not been built on a live host.
+- Supabase's [Free plan](https://supabase.com/pricing) has two free active projects already in use within the organization; reuse the dedicated Knowledge Assistant project only if an authorized conversion is agreed, not the unrelated CareerCompass database. A conversion is not performed by migration 007. Free-tier availability, quotas, recovery and backup arrangements need acceptance.
+- Production is local semantic/excerpt retrieval only. External generation and original-file retention are deliberately disabled both in the app and database release interlock. Gemini Free was validated with fictitious data in DEV only; do not submit real private documents to the unpaid provider. See [Gemini API terms](https://ai.google.dev/gemini-api/terms).
+- Migration 007 adds a default-development database mode and requires verified operator JWT AAL2 for commercial administrative actions. The operator MFA UI uses TOTP and requires owner enrollment on the actual approved deployment. It is covered by fixtures, not claimed live.
+- Starter remains R$ 39,90 monthly, with **manual** receipt reconciliation (not automatic subscriptions). Asaas Sandbox is already validated. Asaas real receipt tariffs are subject to the merchant account's actual terms; no fee or real charge has been approved. Never reuse the sandbox secret or the CareerCompass credential for production.
+
+### Authorized-host handoff (do not execute while the release is unapproved)
+1. Build on the approved host from the repository root with `docker build -f saas/Dockerfile -t prime-ka .`. The container serves 8501; bind only to localhost or an approved private reverse proxy with TLS. No public deployment or paid image registry is required by this recipe.
+2. Use a private environment/secret file outside the repository based on `saas/.env.example`. Set `KA_ENVIRONMENT=production`, `KA_PRODUCTION_ENABLED=true`, `KA_COMMERCIAL_HOST_AUTHORIZED=true` only on that authorized host, and identify the dedicated Supabase project using `KA_PRODUCTION_PROJECT_REF` plus matching HTTPS URL and publishable key. Keep Gemini, originals and real Asaas disabled. Do not set the commercial-host flag on Community Cloud.
+3. Before exposing the host, take a verified backup and review the precise state of the dedicated database. Apply 007 once if absent. Only when the owner authorizes conversion, disable both optional database feature settings and set the database release mode to production in a controlled transaction. Do not convert while DEV must remain available against that database; the two deployment modes deliberately cannot share a live database after conversion.
+4. Start the container with `docker run --rm --env-file /private/ka.env -p 127.0.0.1:8501:8501 prime-ka` (path is an example, not a secret). Do not publish the port directly to the internet. Review TLS, approved privacy notices, operational security, backups, SMTP delivery and cross-account isolation on actual hosting, plus owner MFA. No ordinary user is to be invited until that gate passes.
+5. Only if the owner separately authorizes actual payment fees and terms, use the dedicated production Asaas credential, explicit production reconciliation flag, and the verified receipt flow. This is not authorized as of 18 December.
+
+### Remaining real launch blockers
+| Gate | Status |
+| --- | --- |
+| No-cost authorized commercial host | Not confirmed. Streamlit Community Cloud is demonstration only. |
+| No-cost payment collection | No real payment fees authorized; actual merchant tariff/fee-free alternative must be confirmed. |
+| Production acceptance | Approved operational host, backup/recovery, legal/retention/privacy approval, email delivery for external customers, two-account isolation and operator MFA. Draft terms are not legal certification. |
+| Features | Local retrieval is the no-cost commercial baseline; real external generative answers and original-file storage are not in this release. |
+
+Do not rerun the successful DEV login, PDF, fictitious Gemini or Asaas Sandbox acceptance. Do not activate real customers while the gates above remain unresolved. The existing product remains a demonstration; no claim of a live commercial service is made.

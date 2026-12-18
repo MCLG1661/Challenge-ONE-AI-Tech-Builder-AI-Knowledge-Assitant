@@ -70,3 +70,7 @@ select test.ok(public.ka_admin_pause_paid(:'a','active'),'operator resumes exist
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000041',true);
 select test.ok(public.ka_my_account()->>'access_granted'='true','resumed account regains access');
 rollback;
+
+-- Run release interlocks in the same disposable CI database after 006.
+\ir ../../migrations/007_controlled_release.sql
+\ir release.sql

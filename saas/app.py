@@ -2,8 +2,9 @@
 import os
 import streamlit as st
 from auth_client import ApiError, valid_email, valid_password, verified_code
-from commercial_client import CommercialClient
-from asaas_reconciliation import AsaasReconciler, ReconciliationError
+from release_client import ReleaseClient, validate_release_settings, configured_reconciler
+from release_ui import operator_mfa
+from asaas_reconciliation import ReconciliationError
 from asaas_sandbox_check import check_sandbox
 from commercial_ui import commercial_status, customer_commercial, admin_billing, admin_privacy
 from workspace_ui import workspace
@@ -77,16 +78,18 @@ def clear_session():
 
 st.html("""<div class="ka-hero"><b>PRIME PERFORMANCE DIGITAL</b><h1>AI Knowledge Assistant</h1><span>"""
         + t("Área do cliente", "Customer workspace") + "</span></div>")
-st.caption(t("Ambiente de desenvolvimento · Não envie documentos reais.", "Staging · Do not upload real documents."))
-
-# Must be explicitly enabled; no fallback to demo password or admin/service role secret.
-if setting("KA_STAGING_ENABLED").lower() != "true":
-    st.info(t("Ambiente de desenvolvimento desativado.", "Staging environment is disabled."))
+deployment_mode = validate_release_settings(setting)
+if deployment_mode is None:
+    st.info(t("Ambiente não habilitado ou configuração incompleta.", "Environment disabled or configuration incomplete."))
     st.stop()
+production = deployment_mode == "production"
+st.caption(t("Piloto comercial · Consulta sem IA generativa externa.", "Commercial pilot · Retrieval without external generative AI.")
+           if production else t("Ambiente de desenvolvimento · Não envie documentos reais.", "Staging · Do not upload real documents."))
+
 try:
-    client = CommercialClient(setting("SUPABASE_URL"), setting("SUPABASE_PUBLISHABLE_KEY"))
-except ValueError:
-    st.error(t("Configure o projeto Supabase de desenvolvimento.", "Configure the staging Supabase project."))
+    client = ReleaseClient(setting("SUPABASE_URL"), setting("SUPABASE_PUBLISHABLE_KEY"))
+except (ValueError, ApiError):
+    st.error(t("Não foi possível confirmar a configuração do ambiente.", "Unable to verify environment configuration."))
     st.stop()
 
 if not state.get("ka_token"):
@@ -168,6 +171,17 @@ if st.sidebar.button(t("Sair", "Sign out")):
     signout()
 try:
     client.user(token)
+    # An older database may run DEV, but never a commercial deployment.
+    try:
+        database_mode = client.release_state(token)
+    except ApiError as err:
+        if production or err.status != 404:
+            raise
+        database_mode = "development"
+    if database_mode != deployment_mode:
+        st.error(t("Ambiente bloqueado: configuração e autorização do banco não correspondem.",
+                   "Environment blocked: configuration and database authorization do not match."))
+        st.stop()
     account = client.my_account(token)
     admin = client.is_admin(token)
 except ApiError as err:
@@ -176,6 +190,13 @@ except ApiError as err:
         st.rerun()
     show_error(err)
     st.stop()
+
+if production and not admin:
+    try:
+        if client.operator_mfa_required(token):
+            operator_mfa(client, token, t, show_error)
+    except ApiError as err:
+        show_error(err)
 
 commercial = commercial_status(client, token)
 
@@ -218,24 +239,22 @@ customer_commercial(client, token, account, commercial, t, show_error)
 
 if account and account["access_granted"]:
     workspace(client, token, account, t, show_error,
-              originals_enabled=setting("KA_ORIGINALS_ENABLED").lower()=="true",
-              generation_enabled=setting("KA_GEMINI_ENABLED").lower()=="true",
+              originals_enabled=not production and setting("KA_ORIGINALS_ENABLED").lower()=="true",
+              generation_enabled=not production and setting("KA_GEMINI_ENABLED").lower()=="true",
               generation_gate=setting("KA_GENERATION_GATE_SECRET"),
-              gemini_key=setting("KA_GEMINI_API_KEY"),admin=admin)
+              gemini_key=setting("KA_GEMINI_API_KEY"),admin=admin,production=production)
 
 if admin:
     asaas=None
-    if (commercial and commercial.get("enabled")
-            and setting("KA_ASAAS_RECONCILIATION_ENABLED").lower()=="true"
-            and setting("KA_ASAAS_ENV")=="sandbox"):
+    if commercial and commercial.get("enabled"):
         try:
-            asaas=AsaasReconciler("sandbox",setting("KA_ASAAS_API_KEY"))
+            asaas=configured_reconciler(setting, deployment_mode)
         except ReconciliationError:
             pass
     st.subheader(t("Administração de clientes", "Customer administration"))
     st.caption(t("Somente metadados de contas; sem acesso administrativo a documentos.",
                  "Account metadata only; no administrative access to documents."))
-    if asaas is not None:
+    if asaas is not None and not production:
         st.caption(t("Validação isolada: cobrança fictícia de R$ 39,90, sem alterar sua demonstração.",
                      "Isolated validation: fictitious BRL 39.90 payment, without changing your trial."))
         if st.button(t("Validar Asaas Sandbox", "Validate Asaas Sandbox"), key="ka_asaas_sandbox_check"):
