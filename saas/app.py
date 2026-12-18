@@ -56,8 +56,8 @@ def show_reset_error(error):
                        "The authentication service could not verify the code."))
     elif error.phase == "recovery_update":
         if error.code == "same_password":
-            st.error(t("A nova senha deve ser diferente da anterior. Solicite um novo código antes de redefinir.",
-                       "The new password must differ from the old one. Request a new code before resetting."))
+            st.info(t("A senha informada já é a senha atual. Selecione Entrar e use essa senha. Não solicite outro código.",
+                      "The password you entered is already your current password. Select Sign in and use it. Do not request another code."))
         elif error.code == "weak_password":
             st.error(t("A senha não atende às regras de segurança. Escolha uma senha mais forte e solicite um novo código.",
                        "The password does not meet security requirements. Choose a stronger password and request a new code."))
