@@ -7,6 +7,8 @@ const production=import.meta.env.VITE_KA_PRODUCTION_ENABLED==='true';
 const app=document.querySelector('#app');
 let token=null, lang='PT', authMode='login', notice='', noticeType='', rendering=0, workspaceResult=[], adminPage=1, privacyPage=1, historyPage=1;
 const t=(pt,en)=>lang==='EN'?en:pt;
+// Isolated password-recovery context, in memory only. Never used as the customer/admin session.
+let recoverySession=null;
 function el(tag,text,attrs={}){
   const n=document.createElement(tag); if(text!==undefined&&text!==null)n.textContent=String(text);
   for(const [k,v] of Object.entries(attrs)){if(k==='class')n.className=v;else if(k in n)n[k]=v;else n.setAttribute(k,v)}
@@ -21,6 +23,9 @@ function pageInput(p,label,v,cb){const n=input(p,label,{type:'number',min:1,max:
 function section(p,title){const n=put(p,'section');put(n,'h2',title);return n}
 function details(p,title){const d=put(p,'details');put(d,'summary',title);return d}
 function errorText(e){
+  if(e?.code==='insufficient_aal')return t('A alteração da senha exige o código do autenticador em duas etapas.','Password changes require two-factor authentication.');
+  if(['mfa_verification_failed','mfa_challenge_expired','mfa_verification_rejected'].includes(e?.code))return t('Código do autenticador inválido ou vencido. Digite o código atual do aplicativo.','Invalid or expired authenticator code. Enter the current app code.');
+  if(e?.message==='validation')return t('Confira o e-mail, os códigos, a nova senha (mínimo 12 caracteres) e a confirmação.','Check the email, codes, new password (minimum 12 characters), and confirmation.');
   if(e?.status===429)return t('Limite de tentativas atingido. Aguarde antes de tentar novamente.','Too many attempts. Wait before trying again.');
   if(e?.code==='same_password')return t('Esta já é a senha atual. Entre com ela.','This is already your current password. Sign in with it.');
   if(e?.code==='otp_expired')return t('Código inválido ou vencido. Use o código mais recente.','Invalid or expired code. Use the latest code.');
@@ -32,6 +37,47 @@ const rpc=(name,args)=>api.rpc(token,name,args);
 function button(p,label,fn,{disabled=false,secondary=false}={}){
   const n=put(p,'button',label,{type:'button',disabled,class:secondary?'secondary':''});
   n.addEventListener('click',async()=>{if(n.disabled)return;const all=[...app.querySelectorAll('button')].filter(x=>!x.disabled);all.forEach(x=>x.disabled=true);try{await fn()}catch(e){if(e?.status===401){token=null;workspaceResult=[]}report(errorText(e),'error');await render()}finally{all.forEach(x=>{if(x.isConnected)x.disabled=false})}});return n;
+}
+async function finishRecovery(){
+  const state=recoverySession;if(!state)throw Error('session');
+  // The browser may only elevate a recovery session via a previously verified factor.
+  await api.call('/auth/v1/user',{password:state.password},state.token,'PUT');
+  const session=state.token;state.password='';recoverySession=null;authMode='login';
+  await api.logout(session);report(t('Senha atualizada. Entre novamente.','Password updated. Sign in again.'));await render();
+}
+async function cancelRecovery(){
+  if(recoverySession){const s=recoverySession;recoverySession=null;s.password='';await api.logout(s.token);}
+  authMode='recovery';notice='';await render();
+}
+function recoveryMfaView(){
+  const p=section(app,t('Confirme a recuperação em duas etapas','Confirm two-factor recovery'));
+  const s=recoverySession;
+  put(p,'p',t('O código de e-mail já foi validado. Agora use o código de seis dígitos do autenticador que você cadastrou anteriormente. A senha ainda não foi alterada.','The email code has been verified. Now use the six-digit code from your previously enrolled authenticator. Your password has not changed yet.'));
+  if(!s.elevated){
+    const factor=select(p,t('Autenticador','Authenticator'),s.factors.map((f,i)=>[f.id,f.friendly_name||t('Autenticador '+(i+1),'Authenticator '+(i+1))]),s.factors[0].id);
+    const one=input(p,t('Código do autenticador (6 dígitos)','Authenticator code (6 digits)'),{inputMode:'numeric',maxLength:6,autocomplete:'one-time-code'});
+    button(p,t('Validar código e alterar senha','Verify code and change password'),async()=>{
+      if(!s.factors.some(f=>f.id===factor.value)||! /^[0-9]{6}$/.test(one.value.trim()))throw Error('validation');
+      try{
+        const base='/auth/v1/factors/'+factor.value;
+        const challenge=await api.call(base+'/challenge',{},s.token);
+        if(!uuid(challenge?.id))throw Error('mfa');
+        const verified=await api.call(base+'/verify',{challenge_id:challenge.id,code:one.value.trim()},s.token);
+        if(!jwt(verified?.access_token))throw Error('mfa');
+        s.token=verified.access_token;s.elevated=true;
+      }catch(e){if(e?.status===401){await cancelRecovery()}throw e}
+      try{await finishRecovery()}catch(e){s.password='';if(e?.code==='same_password'){await cancelRecovery();authMode='login'}throw e}
+    });
+  }else{
+    const pass=input(p,t('Nova senha (mín. 12 caracteres)','New password (min. 12 characters)'),{type:'password',maxLength:128,required:true,autocomplete:'new-password'});
+    const confirm=input(p,t('Confirmar senha','Confirm password'),{type:'password',maxLength:128,required:true,autocomplete:'new-password'});
+    button(p,t('Alterar senha','Change password'),async()=>{
+      if(!validPassword(pass.value)||pass.value!==confirm.value)throw Error('validation');
+      s.password=pass.value;
+      try{await finishRecovery()}catch(e){s.password='';if(e?.status===401||e?.code==='same_password'){await cancelRecovery();authMode='login'}throw e}
+    });
+  }
+  button(p,t('Cancelar recuperação','Cancel recovery'),cancelRecovery,{secondary:true});
 }
 function authView(){
   const p=section(app,t('Acesso','Access'));
@@ -58,9 +104,25 @@ function authView(){
     }else{
       const data=await api.call('/auth/v1/verify',{email:e,token:code.value.trim(),type:authMode==='reset'?'recovery':'email'});
       if(!jwt(data?.access_token))throw new Error('session');
-      try{if(authMode==='reset')await api.call('/auth/v1/user',{password:pw},data.access_token,'PUT')}
-      finally{await api.logout(data.access_token)}
-      report(authMode==='reset'?t('Senha atualizada. Entre novamente.','Password updated. Sign in again.'):t('E-mail confirmado. Entre agora.','Email verified. Sign in now.'));authMode='login';
+      if(authMode==='reset'){
+        // A recovery OTP starts an AAL1 session; Supabase requires AAL2 for
+        // password changes when a verified MFA factor exists.
+        let retained=false;
+        try{
+          const user=await api.call('/auth/v1/user',undefined,data.access_token,'GET');
+          const factors=(user?.factors||[]).filter(x=>x.factor_type==='totp'&&x.status==='verified'&&uuid(x.id));
+          if(factors.length){
+            recoverySession={token:data.access_token,password:pw,factors,elevated:false};
+            retained=true;notice='';await render();return;
+          }
+          await api.call('/auth/v1/user',{password:pw},data.access_token,'PUT');
+        }finally{if(!retained)await api.logout(data.access_token)}
+        report(t('Senha atualizada. Entre novamente.','Password updated. Sign in again.'));
+      }else{
+        await api.logout(data.access_token);
+        report(t('E-mail confirmado. Entre agora.','Email verified. Sign in now.'));
+      }
+      authMode='login';
     }
     await render();
   });
@@ -226,7 +288,7 @@ async function render(){
   const header=put(app,'header');put(header,'small','PRIME PERFORMANCE DIGITAL');put(header,'h1','AI Knowledge Assistant');put(header,'span',t('Área do cliente','Customer workspace'));
   put(app,'p',production?t('Piloto comercial · Busca local por palavras-chave.','Commercial pilot · Local keyword search.'):t('Ambiente de desenvolvimento · Não envie documentos reais.','Development environment · Do not upload real documents.'),{class:'muted'});
   if(notice)put(app,'p',notice,{class:'notice '+noticeType,role:'status'});
-  if(!token){authView();footer();return}
+  if(!token){if(recoverySession)recoveryMfaView();else authView();footer();return}
   const pending=put(app,'p',t('Carregando sua conta…','Loading your account…'),{class:'muted'});
   const body=el('div');
   try{
