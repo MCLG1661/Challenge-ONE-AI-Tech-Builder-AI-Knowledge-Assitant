@@ -57,3 +57,25 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f saas/migrations/006_commercial_privacy.sql
           psql -v ON_ERROR_STOP=1 -f saas/tests/sql/commercial_privacy.sql
           bash saas/tests/sql/concurrency.sh
+  cloudflare-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: saas/cloudflare
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: saas/cloudflare/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=moderate
+      - name: Browser smoke with isolated fixtures (no live account)
+        run: |
+          python3 -m pip install playwright reportlab
+          python3 -m playwright install chromium --with-deps
+          python3 tests/browser_smoke.py
