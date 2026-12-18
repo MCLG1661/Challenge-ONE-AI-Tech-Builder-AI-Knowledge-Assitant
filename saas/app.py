@@ -4,6 +4,7 @@ import streamlit as st
 from auth_client import ApiError, valid_email, valid_password, verified_code
 from commercial_client import CommercialClient
 from asaas_reconciliation import AsaasReconciler, ReconciliationError
+from asaas_sandbox_check import check_sandbox
 from commercial_ui import commercial_status, customer_commercial, admin_billing, admin_privacy
 from workspace_ui import workspace
 
@@ -234,6 +235,26 @@ if admin:
     st.subheader(t("Administração de clientes", "Customer administration"))
     st.caption(t("Somente metadados de contas; sem acesso administrativo a documentos.",
                  "Account metadata only; no administrative access to documents."))
+    if asaas is not None:
+        st.caption(t("Validação isolada: cobrança fictícia de R$ 39,90, sem alterar sua demonstração.",
+                     "Isolated validation: fictitious BRL 39.90 payment, without changing your trial."))
+        if st.button(t("Validar Asaas Sandbox", "Validate Asaas Sandbox"), key="ka_asaas_sandbox_check"):
+            try:
+                with st.spinner(t("Validando cobrança fictícia...", "Validating sandbox payment...")):
+                    receipt = check_sandbox(client, asaas, token)
+                st.success(t("Asaas Sandbox validado: PIX fictício recebido e verificado. Nenhuma assinatura alterada.",
+                             "Asaas Sandbox validated: fictitious PIX received and verified. No subscription changed."))
+                st.text(receipt.payment_id)
+            except ReconciliationError as err:
+                messages = {
+                    "sandbox_permission": t("A chave sandbox não autorizou esta operação.", "The sandbox key did not authorize this operation."),
+                    "sandbox_fixture": t("O registro fictício não corresponde ao esperado. Nenhuma assinatura alterada.", "Sandbox fixture does not match. No subscription changed."),
+                    "unsettled": t("O Asaas ainda não retornou um pagamento recebido. Nenhuma assinatura alterada.", "Asaas has not returned a received payment. No subscription changed."),
+                }
+                st.error(messages.get(err.code,t("O Asaas não confirmou a validação. Nenhuma assinatura alterada.",
+                                                "Asaas did not confirm validation. No subscription changed.")))
+            except ApiError as err:
+                show_error(err)
     offset = int(st.number_input(t("Página", "Page"), 1, 2001, 1, step=1) - 1) * 50
     try:
         accounts = client.admin_list(token, offset)
