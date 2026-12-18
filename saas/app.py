@@ -7,6 +7,19 @@ from commercial_ui import commercial_status, customer_commercial, admin_billing,
 from workspace_ui import workspace
 
 st.set_page_config(page_title="AI Knowledge Assistant · Prime Performance", page_icon="📚", layout="wide")
+st.html("""<style>
+/* Reserve room for Streamlit Cloud's fixed header before the first widget. */
+[data-testid="stMainBlockContainer"], .stMainBlockContainer {
+    max-width:1160px;
+    padding-top:5.5rem !important;
+    padding-top:max(5.5rem, calc(4.5rem + env(safe-area-inset-top, 0px))) !important;
+}
+.ka-hero{background:linear-gradient(112deg,#101940,#30276c);padding:26px 30px;border-radius:20px;margin-bottom:16px}
+.ka-hero b{color:#ffda71;font:700 11px system-ui;letter-spacing:2px}
+.ka-hero h1{color:white;font:700 clamp(24px,4vw,40px)/1.15 system-ui;letter-spacing:-1px;padding:8px 0}
+.ka-hero span{color:#e1e6ff;font:400 15px system-ui}
+.stButton button{min-height:44px}
+</style>""")
 state = st.session_state
 st.radio("Idioma / Language", ("PT", "EN"), horizontal=True, key="lang")
 
@@ -36,15 +49,7 @@ def clear_session():
             del state[name]
 
 
-st.html("""<style>
-/* Keep the first widget below Streamlit Cloud's fixed header (including its toolbar). */
-.stMainBlockContainer{max-width:1160px;padding-top:5rem}
-.ka-hero{background:linear-gradient(112deg,#101940,#30276c);padding:26px 30px;border-radius:20px;margin-bottom:16px}
-.ka-hero b{color:#ffda71;font:700 11px system-ui;letter-spacing:2px}
-.ka-hero h1{color:white;font:700 clamp(24px,4vw,40px)/1.15 system-ui;letter-spacing:-1px;padding:8px 0}
-.ka-hero span{color:#e1e6ff;font:400 15px system-ui}
-.stButton button{min-height:44px}
-</style><div class="ka-hero"><b>PRIME PERFORMANCE DIGITAL</b><h1>AI Knowledge Assistant</h1><span>"""
+st.html("""<div class="ka-hero"><b>PRIME PERFORMANCE DIGITAL</b><h1>AI Knowledge Assistant</h1><span>"""
         + t("Área do cliente", "Customer workspace") + "</span></div>")
 st.caption(t("Ambiente de desenvolvimento · Não envie documentos reais.", "Staging · Do not upload real documents."))
 
