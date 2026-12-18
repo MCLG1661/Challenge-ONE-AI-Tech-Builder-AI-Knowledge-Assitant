@@ -37,7 +37,8 @@ def clear_session():
 
 
 st.html("""<style>
-.stMainBlockContainer{max-width:1160px;padding-top:3rem}
+/* Keep the first widget below Streamlit Cloud's fixed header (including its toolbar). */
+.stMainBlockContainer{max-width:1160px;padding-top:5rem}
 .ka-hero{background:linear-gradient(112deg,#101940,#30276c);padding:26px 30px;border-radius:20px;margin-bottom:16px}
 .ka-hero b{color:#ffda71;font:700 11px system-ui;letter-spacing:2px}
 .ka-hero h1{color:white;font:700 clamp(24px,4vw,40px)/1.15 system-ui;letter-spacing:-1px;padding:8px 0}
