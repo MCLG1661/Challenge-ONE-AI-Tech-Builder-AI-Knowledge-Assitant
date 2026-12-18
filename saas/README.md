@@ -1,6 +1,6 @@
 # Prime Knowledge Assistant SaaS — private workspace / área privada
 
-**Development only / Apenas desenvolvimento.** This branch implements identity, approval, persistent extracted-text workspace, and feature-gated original Storage and Gemini generation. It is not deployed or production-ready. The demo (`main/streamlit_app.py`) and PKI pilot are separate and untouched.
+**Development only / Apenas desenvolvimento.** This branch implements identity, approval, persistent extracted-text workspace, and feature-gated original Storage and Gemini generation. A dedicated development deployment exists and has demonstrated enrollment, approval, PDF retrieval and generated answers with fictitious documents; it is not production-ready. The demo (`main/streamlit_app.py`) and PKI pilot are separate and untouched.
 
 ## Architecture
 
@@ -14,7 +14,7 @@
 - Individual history records the question, status, validated source metadata and, when permitted, the generated answer. Owner deletion removes the selected extracted document, its chunks and linked consultation history; usage remains. Expired/blocked customers require a separate authorized privacy/deletion process.
 - Future: commercial billing, complete privacy/admin governance, retention and deletion workflows, and provider validation. No paid services until authorized.
 
-## Dedicated staging setup (not performed by this commit)
+## Dedicated staging setup (reference for fresh environments)
 
 1. Create a new **development-only** Supabase project. No paid plan or custom email service without approval. Do not use existing project data. Use a region after reviewing privacy/data-residency requirements.
 2. Dashboard → SQL Editor → New query: for a completely new dedicated project only, copy and run the complete generated `install_dev.sql` once. It wraps the five reviewed migrations in one transaction, rejects existing tables/users/buckets/policies and validates the initial RLS/grants and disabled settings before committing. Confirm result `KA_DEV_INSTALL_OK`, 5 migrations, 14 RLS tables, both optional features false, global generation cap 0. If any error appears, stop and report it; do not rerun blindly. A partially initialized project requires reconciliation, not this installer. To regenerate after changing migrations, run `python saas/tools/build_dev_installer.py`.
@@ -49,9 +49,9 @@
 - `python -m unittest discover -s saas/tests -v` — HTTP-client tests with fake responses, no external credentials.
 - `python -m py_compile saas/auth_client.py saas/app.py` — syntax check.
 - GitHub Actions `ka-saas-foundation.yml` runs both plus PostgreSQL 16 migration/RLS and concurrent quota tests with **synthetic Auth and Storage schema fixtures**. It does not test Supabase Auth, email, PostgREST, Storage API, real semantic model inference or hosted UI. See `tests/README.md`.
-- The app is not connected to a Supabase project by this implementation. Live provider and browser acceptance, privacy/legal review, and independent security review remain release gates. No paid services or customer documents.
+- The dedicated development app is connected to its Supabase project. Live independent tenant/Storage acceptance, unrestricted transactional email, Asaas sandbox reconciliation, privacy/legal review, and independent security review remain release gates. No paid services or real customer documents.
 
 **Próxima entrega:** validar o ambiente Supabase real (Auth, Storage, RLS, SMTP, geração e consumo); evoluir retenção/privacidade e cobrança, sem contratar serviços pagos.
 
 ## Commercial upgrade (006)
-For the already initialized 001–005 staging environment, run only `migrations/006_commercial_privacy.sql` once after CI. This additive migration implements the operator-recorded Asaas receipt/paid-period ledger (billing off and price unset by default), account-level subscription control, owner privacy request status, paginated owner data exports and individual history deletion, and grouped-reference validation. Existing trial data is not reset. The app remains available before migration 006; new panels appear only after detecting its RPC. See [commercial release checklist](commercial/RELEASE.md) and [draft bilingual notices](commercial/PRIVACY_TERMS_DRAFT.md). No automatic payment, complete erasure, legal certification or live production approval is implied.
+For the already initialized 001–005 staging environment, run only `migrations/006_commercial_privacy.sql` once after CI. This additive migration implements the operator-recorded Asaas receipt/paid-period ledger (billing off and price unset by default), account-level subscription control, owner privacy request status, paginated owner data exports and individual history deletion, and grouped-reference validation. Existing trial data is not reset. The owner has confirmed migration 006 in development, with billing disabled. Do not rerun it. The app remains available before migration 006; new panels appear only after detecting its RPC. The current UI requires server-verified Asaas reconciliation using the existing receipt ledger; no new SQL migration is needed for that change. See [commercial release checklist](commercial/RELEASE.md) and [draft bilingual notices](commercial/PRIVACY_TERMS_DRAFT.md). No automatic payment, complete erasure, legal certification or live production approval is implied.

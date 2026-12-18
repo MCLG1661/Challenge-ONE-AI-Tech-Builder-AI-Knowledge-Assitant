@@ -2,6 +2,7 @@
 import json
 import streamlit as st
 from auth_client import ApiError
+from asaas_reconciliation import ReconciliationError, account_reference, reconcile_and_activate
 
 
 def commercial_status(client, token):
@@ -94,7 +95,7 @@ def customer_commercial(client,token,account,config,t,show_error):
                 show_error(err)
 
 
-def admin_billing(client,token,item,config,t,show_error):
+def admin_billing(client,token,item,config,t,show_error,asaas=None):
     if config is None:
         return
     if item.get("subscription_status"):
@@ -104,26 +105,44 @@ def admin_billing(client,token,item,config,t,show_error):
     aid=item["id"]
     price=config.get("price_cents")
     with st.expander(t("Assinatura e conciliação Asaas","Subscription and Asaas reconciliation")):
-        st.caption(t("Registre somente após confirmar cobrança recebida, valor e titularidade no painel Asaas. "
-                     "Não cria cobranças nem autoriza renovação antecipada.",
-                     "Record only after confirming settled payment, amount and account ownership in Asaas. "
-                     "Does not create charges or allow early renewal."))
-        with st.form("ka_payment_"+aid):
-            ref=st.text_input(t("Identificador da cobrança Asaas (pay_...)","Asaas payment ID (pay_...)"))
-            amount=st.number_input(t("Valor recebido (centavos BRL)","Received amount (BRL cents)"),
-                                     min_value=0,max_value=10000000,value=int(price or 0),step=1)
-            confirmed=st.checkbox(t("Conferi a cobrança recebida, o valor e a conta do cliente no Asaas.",
-                                    "I verified settled payment, amount and customer account in Asaas."))
-            if st.form_submit_button(t("Ativar período mensal","Activate monthly period")):
-                if confirmed:
-                    try:
-                        if client.activate_paid(token,aid,ref.strip(),int(amount)):
-                            st.rerun()
-                        st.warning(t("Cobrança já registrada; nenhuma alteração.","Payment already recorded; no change."))
-                    except ApiError as err:
-                        show_error(err)
-                else:
-                    st.warning(t("Confirme a conciliação primeiro.","Confirm reconciliation first."))
+        st.caption(t("Emita uma cobrança avulsa no Asaas com a referência exata abaixo. "
+                     "O servidor confere recebimento, produto, conta e valor antes da ativação.",
+                     "Issue a detached Asaas payment with the exact reference below. "
+                     "The server verifies settlement, product, account and amount before activation."))
+        st.code(account_reference(aid),language=None)
+        st.caption(t("Use a referência externa ou, se vazia, a descrição exata da cobrança. "
+                     "Renovação manual: não cobre um período que ainda esteja vigente.",
+                     "Use the external reference or, if empty, the exact payment description. "
+                     "Manual renewal: do not charge a period that is still active."))
+        if asaas is None:
+            st.info(t("Conciliação Asaas indisponível neste ambiente. Nenhum pagamento será ativado.",
+                      "Asaas reconciliation is unavailable in this environment. No payment will be activated."))
+        elif item.get("status")=="approved" and type(price) is int and price>0:
+            st.caption(t("Ambiente Asaas: ","Asaas environment: ")+asaas.mode)
+            with st.form("ka_payment_"+aid):
+                ref=st.text_input(t("Identificador da cobrança Asaas (pay_...)","Asaas payment ID (pay_...)"),max_chars=104)
+                st.text(t("Valor esperado: ","Expected amount: ")+f"BRL {price/100:.2f}")
+                confirmed=st.checkbox(t("Conferi o titular da cobrança e autorizo a conciliação deste pagamento.",
+                                        "I verified the payer and authorize reconciliation of this payment."))
+                if st.form_submit_button(t("Verificar pagamento e ativar período mensal","Verify payment and activate monthly period")):
+                    if confirmed:
+                        try:
+                            if reconcile_and_activate(client,asaas,token,aid,ref.strip(),price):
+                                st.rerun()
+                            st.warning(t("Cobrança já registrada; nenhuma alteração.","Payment already recorded; no change."))
+                        except ReconciliationError as err:
+                            labels={
+                                "payment_id":t("Identificador de cobrança inválido.","Invalid payment ID."),
+                                "unsettled":t("A cobrança não está recebida ou é incompatível.","Payment is not received or is incompatible."),
+                                "account":t("A cobrança não pertence a esta conta do Prime Knowledge Assistant.","Payment does not belong to this Prime Knowledge Assistant account."),
+                                "amount":t("Valor diferente do plano Starter.","Amount differs from the Starter plan."),
+                                "provider":t("Não foi possível confirmar no Asaas.","Unable to verify with Asaas."),
+                            }
+                            st.error(labels.get(err.code,t("Conciliação não autorizada.","Reconciliation not authorized.")))
+                        except ApiError as err:
+                            show_error(err)
+                    else:
+                        st.warning(t("Confirme o titular primeiro.","Confirm the payer first."))
         if item.get("plan_code")=="starter":
             desired=st.selectbox(t("Alterar assinatura","Change subscription"),
                                  ("paused","past_due","canceled","active"),key="ka_subscription_"+aid,

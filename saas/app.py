@@ -3,6 +3,7 @@ import os
 import streamlit as st
 from auth_client import ApiError
 from commercial_client import CommercialClient
+from asaas_reconciliation import AsaasReconciler, ReconciliationError
 from commercial_ui import commercial_status, customer_commercial, admin_billing, admin_privacy
 from workspace_ui import workspace
 
@@ -179,6 +180,14 @@ if account and account["access_granted"]:
               gemini_key=setting("KA_GEMINI_API_KEY"),admin=admin)
 
 if admin:
+    asaas=None
+    if (commercial and commercial.get("enabled")
+            and setting("KA_ASAAS_RECONCILIATION_ENABLED").lower()=="true"
+            and setting("KA_ASAAS_ENV")=="sandbox"):
+        try:
+            asaas=AsaasReconciler("sandbox",setting("KA_ASAAS_API_KEY"))
+        except ReconciliationError:
+            pass
     st.subheader(t("Administração de clientes", "Customer administration"))
     st.caption(t("Somente metadados de contas; sem acesso administrativo a documentos.",
                  "Account metadata only; no administrative access to documents."))
@@ -202,7 +211,7 @@ if admin:
                 if desired:
                     client.admin_set_status(token, item["id"], desired)
                     st.rerun()
-                admin_billing(client,token,item,commercial,t,show_error)
+                admin_billing(client,token,item,commercial,t,show_error,asaas)
     except ApiError as err:
         show_error(err)
     admin_privacy(client,token,commercial,t,show_error)
