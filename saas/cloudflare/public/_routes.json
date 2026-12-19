@@ -1,0 +1,1 @@
+{"version":1,"include":["/api/reconcile","/api/asaas-status","/api/checkout","/api/asaas-webhook"],"exclude":[]}

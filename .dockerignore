@@ -1,0 +1,7 @@
+*
+!knowledge_search.py
+!saas/
+saas/*
+!saas/requirements.txt
+!saas/*.py
+!saas/Dockerfile
