@@ -1,284 +1,647 @@
-import hmac
-import html
+"""Prime Knowledge Assistant commercial application, hosted in Streamlit.
+Supabase remains the sole identity/data authority. The existing Cloudflare endpoints
+are used server-to-server for Asaas only. No provider secrets are loaded here.
+"""
+import hashlib
+import json
+import math
 import re
-import os
-import time
+import unicodedata
+import uuid
+from collections import Counter
+from datetime import datetime, timezone
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit, parse_qs
+from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import streamlit as st
-from knowledge_search import add, retrieve, generate
 
-st.set_page_config(page_title="AI Knowledge Assistant · Prime Performance", layout="wide",
-                   page_icon="📚")
+PROJECT_URL = "https://qxixnudfdpcevdscyqfz.supabase.co"
+PROJECT_KEY = "sb_publishable_q1yFgh2NgOJRJILIW0IHsg_0H2lEyfP"
+BILLING_HOST = "https://prime-knowledge-assistant.pages.dev"
+APP_ORIGIN = "https://prime-knowledge-assistant.streamlit.app"
+st.set_page_config(page_title="AI Knowledge Assistant · Prime Performance", layout="wide", page_icon="📚")
 state = st.session_state
 
 
-def render_answer(answer, sources):
-    def citation(match):
-        labels = []
-        for item in match[1].split(","):
-            index = int(item)
-            if not 1 <= index <= len(sources):
-                return match[0]
-            row = sources[index - 1]
-            label = f"[{index}]"
-            if len(row) > 4 and row[4]:
-                label += f" {t('pág.', 'p.')} {row[4]}"
-            labels.append(label)
-        return " · ".join(labels)
-
-    answer = re.sub(r"(?i)(?<=\])\s*\((?:pág|page|p)s?\.?\s*\d+(?:[-–, ]+\d+)*\)", "", answer)
-    annotated = re.sub(r"\[(\d{1,3}(?:,\s*\d{1,3})*)\]", citation, answer)
-    # Escape all model output before adding only our own formatting.
-    safe = html.escape(annotated)
-    safe = re.sub(r"(?m)^[ \t]*[*-][ \t]+", "• ", safe)
-    safe = re.sub(r"\*\*([^*\n]+)\*\*", r"<strong>\1</strong>", safe)
-    safe = re.sub(r"(?m)^#{1,6} (.+)$", r"<strong>\1</strong>", safe)
-    safe = re.sub(r"(?<!\*)\*(?!\s)([^*\n]+?)(?<!\s)\*(?!\*)", r"<em>\1</em>", safe)
-    st.html(f'<div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65">{safe}</div>')
-    return annotated
+def t(pt, en):
+    return en if state.get("lang") == "EN" else pt
 
 
-def secret(name):
+class ApiError(Exception):
+    def __init__(self, status=0, code=""):
+        self.status = status
+        self.code = code if isinstance(code, str) and re.fullmatch(r"[A-Za-z0-9_]{1,80}", code) else ""
+        super().__init__("request_failed")
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def jwt(value):
+    return isinstance(value, str) and bool(re.fullmatch(r"[\w-]+\.[\w-]+\.[\w-]+", value, flags=re.ASCII))
+
+
+def is_uuid(value):
+    return isinstance(value, str) and bool(re.fullmatch(r"[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}", value))
+
+
+def call(path, body=None, token=None, method="POST", billing=False):
+    if token is not None and not jwt(token):
+        raise ApiError(401, "session")
+    if billing:
+        if path not in ("/api/checkout", "/api/asaas-status", "/api/reconcile") or not jwt(token):
+            raise ApiError(403)
+        root = BILLING_HOST
+        headers = {"Origin": APP_ORIGIN}
+    else:
+        if not path.startswith(("/auth/v1/", "/rest/v1/rpc/")):
+            raise ApiError(403)
+        root = PROJECT_URL
+        headers = {"apikey": PROJECT_KEY}
+    headers["Accept"] = "application/json"
+    headers["Cache-Control"] = "no-store"
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    data = None
+    if body is not None:
+        data = json.dumps(body, ensure_ascii=False).encode()
+        headers["Content-Type"] = "application/json"
+    req = Request(root + path, data=data, headers=headers, method=method)
     try:
-        return str(st.secrets.get(name, os.getenv(name, "")))
-    except FileNotFoundError:
-        return os.getenv(name, "")
+        with build_opener(NoRedirect).open(req, timeout=75 if billing else 25) as response:
+            raw = response.read(2_000_001)
+            if len(raw) > 2_000_000:
+                raise ApiError(502)
+            return json.loads(raw) if raw else None
+    except HTTPError as exc:
+        try:
+            payload = json.loads(exc.read(8192))
+            code = payload.get("error_code") or payload.get("code") or payload.get("error")
+        except Exception:
+            code = ""
+        raise ApiError(exc.code, code) from None
+    except (URLError, TimeoutError, ValueError):
+        raise ApiError(502) from None
 
 
-def reset_library():
-    state.rows = []
-    state.vectors = None
-    state.result = None
-    state.upload_id = state.get("upload_id", 0) + 1
-    state.question = ""
-    state.consent = False
+def rpc(name, **body):
+    token = state.get("ka_token")
+    if not jwt(token):
+        raise ApiError(401)
+    return call("/rest/v1/rpc/" + name, body, token)
+
+
+def billing(action):
+    return call("/api/checkout", {"action": action}, state.get("ka_token"), billing=True)
+
+
+def logout_token(token):
+    if jwt(token):
+        try:
+            call("/auth/v1/logout?scope=local", token=token)
+        except ApiError:
+            pass
 
 
 def logout():
+    logout_token(state.get("ka_token"))
+    recovery = state.get("ka_recovery")
+    if recovery:
+        logout_token(recovery.get("token"))
+    lang = state.get("lang", "PT")
     state.clear()
+    state.lang = lang
 
 
-def select_query(text):
-    state.question = text
-    state.consent = False
+def report(text, level="success"):
+    state.ka_notice = (level, text)
 
 
-def forget_consent():
-    state.consent = False
+def error_text(error):
+    if not isinstance(error, ApiError):
+        return t("Confira os dados, permissões e limites.", "Check the details, permissions and limits.")
+    if error.status == 429:
+        return t("Limite de tentativas atingido. Aguarde antes de tentar novamente.", "Too many attempts. Wait before trying again.")
+    if error.code in ("otp_expired", "mfa_verification_failed", "mfa_challenge_expired", "mfa_verification_rejected"):
+        return t("Código inválido ou vencido. Use o código atual.", "Invalid or expired code. Use the current code.")
+    if error.code == "same_password":
+        return t("Esta já é a senha atual.", "This is already your current password.")
+    if error.code == "weak_password":
+        return t("A senha não atende aos requisitos de segurança.", "The password does not meet security requirements.")
+    if error.code and (error.code.startswith("setup_") or error.code == "knowledge_webhook_not_unique"):
+        return t("Falha na configuração: ", "Setup failed: ") + error.code
+    if error.status == 401:
+        return t("E-mail ou senha inválidos, ou sessão expirada.", "Invalid email or password, or expired session.")
+    return t("Não foi possível concluir. Confira os dados, permissões e limites.", "Unable to complete. Check the details, permissions and limits.")
 
 
-def t(pt, en):
-    return en if state.lang == "EN" else pt
+def show_error(error):
+    if isinstance(error, ApiError) and error.status == 401 and state.get("ka_token"):
+        logout()
+        report(error_text(error), "warning")
+        st.rerun()
+    st.error(error_text(error))
+
+
+def valid_email(value):
+    return len(value) <= 254 and bool(re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value))
+
+
+def verified_factors(user):
+    return [f for f in user.get("factors", []) if f.get("factor_type") == "totp" and f.get("status") == "verified" and is_uuid(f.get("id"))]
+
+
+def set_mode(mode):
+    state.ka_auth_mode = mode
+    state.pop("ka_recovery", None)
+
+
+def recovery_view():
+    recovery = state.ka_recovery
+    st.subheader(t("Confirme a recuperação", "Confirm recovery"))
+    st.info(t("O código do e-mail foi validado. Esta conta já possui um autenticador registrado; o Supabase exige sua confirmação para redefinir a senha.", "The email code has been verified. This account already has an enrolled authenticator; Supabase requires verification before changing the password."))
+    with st.form("ka_recovery_confirm", clear_on_submit=True):
+        factor = st.selectbox(t("Autenticador", "Authenticator"), recovery["factors"], format_func=lambda f: f.get("friendly_name") or t("Autenticador registrado", "Registered authenticator"))
+        code = st.text_input(t("Código de seis dígitos", "Six-digit code"), max_chars=6)
+        password = st.text_input(t("Nova senha (mín. 12 caracteres)", "New password (min. 12 characters)"), type="password", max_chars=128)
+        confirm = st.text_input(t("Confirmar senha", "Confirm password"), type="password", max_chars=128)
+        submitted = st.form_submit_button(t("Alterar senha", "Change password"), type="primary")
+    if submitted:
+        try:
+            if not re.fullmatch(r"[0-9]{6}", code) or not 12 <= len(password) <= 128 or password != confirm:
+                raise ValueError()
+            token = recovery["token"]
+            if not recovery.get("elevated"):
+                base = "/auth/v1/factors/" + factor["id"]
+                c = call(base + "/challenge", {}, token)
+                if not is_uuid(c.get("id")):
+                    raise ValueError()
+                r = call(base + "/verify", {"challenge_id": c["id"], "code": code}, token)
+                if not jwt(r.get("access_token")):
+                    raise ValueError()
+                token = recovery["token"] = r["access_token"]
+                recovery["elevated"] = True
+            call("/auth/v1/user", {"password": password}, token, "PUT")
+            logout_token(token)
+            set_mode("login")
+            report(t("Senha atualizada. Entre novamente.", "Password updated. Sign in again."))
+            st.rerun()
+        except (ApiError, ValueError) as exc:
+            show_error(exc)
+    if st.button(t("Cancelar recuperação", "Cancel recovery")):
+        logout_token(recovery["token"])
+        set_mode("recovery")
+        st.rerun()
+
+
+def auth_view():
+    if state.get("ka_recovery"):
+        recovery_view()
+        return
+    modes = {"login":t("Entrar","Sign in"),"signup":t("Cadastrar","Sign up"),"verify":t("Confirmar e-mail","Verify email"),"recovery":t("Recuperar senha","Forgot password"),"reset":t("Redefinir senha","Reset password")}
+    requested_mode=state.pop("ka_next_auth_mode",None)
+    if requested_mode in modes:
+        state.ka_auth_mode=requested_mode
+    if state.get("ka_auth_mode") not in modes:
+        state.ka_auth_mode = "login"
+    with st.container(border=True):
+        st.subheader(t("Acesso", "Access"))
+        mode = st.radio(t("Opção de acesso","Access option"), list(modes), format_func=modes.get, horizontal=True, key="ka_auth_mode")
+        if mode == "reset":
+            st.caption(t("Solicite o código em Recuperar senha antes de preencher este formulário.","Request the code using Forgot password before completing this form."))
+        with st.form("ka_auth_" + mode, clear_on_submit=True, border=False):
+            email = st.text_input(t("E-mail","Email"), max_chars=254).strip()
+            pw = st.text_input(t("Senha","Password") if mode=="login" else t("Nova senha (mín. 12 caracteres)","New password (min. 12 characters)"), type="password", max_chars=128) if mode in ("login","signup","reset") else ""
+            confirm = st.text_input(t("Confirmar senha","Confirm password"), type="password", max_chars=128) if mode in ("signup","reset") else ""
+            code = st.text_input(t("Código do e-mail","Email code"), max_chars=10).strip() if mode in ("verify","reset") else ""
+            submitted = st.form_submit_button(modes[mode], type="primary", width="stretch")
+        if submitted:
+            try:
+                if not valid_email(email) or (mode=="login" and not pw) or (mode in ("signup","reset") and (not 12<=len(pw)<=128 or pw!=confirm)) or (mode in ("verify","reset") and not re.fullmatch(r"[0-9]{6,10}",code)):
+                    raise ValueError()
+                if mode == "login":
+                    data = call("/auth/v1/token?grant_type=password", {"email":email,"password":pw})
+                    if not jwt(data.get("access_token")):
+                        raise ApiError(401)
+                    user = call("/auth/v1/user", token=data["access_token"], method="GET")
+                    if not user.get("email_confirmed_at"):
+                        logout_token(data["access_token"])
+                        raise ApiError(403)
+                    state.ka_token = data["access_token"]
+                    report(t("Sessão iniciada.","Signed in."))
+                elif mode in ("signup","recovery"):
+                    try:
+                        call("/auth/v1/signup" if mode=="signup" else "/auth/v1/recover", {"email":email,"password":pw} if mode=="signup" else {"email":email})
+                    except ApiError as exc:
+                        if exc.status not in (400,404,422):
+                            raise
+                    report(t("Se elegível, você receberá o código por e-mail.","If eligible, you will receive the email code."))
+                    state.ka_next_auth_mode="verify" if mode=="signup" else "reset"
+                else:
+                    data = call("/auth/v1/verify", {"email":email,"token":code,"type":"recovery" if mode=="reset" else "email"})
+                    token = data.get("access_token")
+                    if not jwt(token):
+                        raise ApiError(401)
+                    retained = False
+                    try:
+                        if mode=="reset":
+                            u = call("/auth/v1/user", token=token, method="GET")
+                            factors = verified_factors(u)
+                            if factors:
+                                state.ka_recovery = {"token":token,"factors":factors}
+                                retained = True
+                                st.rerun()
+                            call("/auth/v1/user", {"password":pw}, token, "PUT")
+                    finally:
+                        if not retained:
+                            logout_token(token)
+                    report(t("Senha atualizada. Entre novamente.","Password updated. Sign in again.") if mode=="reset" else t("E-mail confirmado. Entre agora.","Email verified. Sign in now."))
+                    state.ka_next_auth_mode="login"
+                st.rerun()
+            except (ApiError, ValueError) as exc:
+                show_error(exc)
+
+
+def status_label(s):
+    labels = {"approved":("Aprovado","Approved"),"pending":("Aguardando aprovação","Pending approval"),"blocked":("Bloqueado","Blocked"),"trialing":("Demonstração","Trial"),"active":("Ativo","Active"),"past_due":("Pagamento pendente","Past due"),"paused":("Pausado","Paused"),"canceled":("Cancelado","Canceled"),"expired":("Expirado","Expired"),"in_progress":("Em análise","In review"),"resolved":("Concluído","Resolved")}
+    return t(*labels[s]) if s in labels else str(s or "—")
+
+
+def kinds():
+    return {"access_export":t("Acesso ou exportação","Access or export"),"correction":t("Correção","Correction"),"deletion":t("Exclusão","Deletion"),"consent_withdrawal":t("Revogação de consentimento","Withdraw consent"),"other":t("Outro direito","Other right")}
+
+
+def price(cents):
+    return "R$ " + f"{int(cents)/100:,.2f}".replace(",","_").replace(".",",").replace("_",".")
+
+
+def future(value):
+    try:
+        return datetime.fromisoformat(value.replace("Z","+00:00")) > datetime.now(timezone.utc)
+    except (TypeError, ValueError, AttributeError):
+        return False
+
+
+def checkout_url(value):
+    if is_uuid(value):
+        return "https://asaas.com/checkoutSession/show?id=" + value
+    if isinstance(value, str):
+        u = urlsplit(value)
+        q = parse_qs(u.query)
+        if u.scheme=="https" and u.netloc=="asaas.com" and u.path=="/checkoutSession/show" and not u.fragment and set(q)=={"id"} and len(q["id"])==1 and is_uuid(q["id"][0]):
+            return "https://asaas.com/checkoutSession/show?id=" + q["id"][0]
+    raise ValueError()
+
+
+def plan_view(account, commercial, checkout):
+    with st.expander(t("Plano e assinatura","Plan and subscription"), expanded=bool(commercial.get("enabled") and not checkout.get("has_subscription") and checkout.get("eligible"))):
+        st.markdown(t("**Plano atual:** ","**Current plan:** ") + (account.get("plan") or "—"))
+        if commercial.get("subscription_status"):
+            st.write(status_label(commercial["subscription_status"]))
+        if commercial.get("period_end"):
+            st.caption(t("Fim do período: ","Period ends: ") + commercial["period_end"])
+        if not commercial.get("enabled"):
+            return
+        st.metric(t("Starter mensal","Monthly Starter"),price(commercial["price_cents"]))
+        if checkout.get("ready") and checkout.get("eligible"):
+            if checkout.get("has_subscription"):
+                st.caption(t("Renovação mensal pelo Asaas.","Monthly renewal through Asaas."))
+                confirm = st.checkbox(t("Confirmo o cancelamento das próximas cobranças; o período já pago será preservado.","I confirm cancellation of future charges; the paid period remains."),key="ka_cancel")
+                if st.button(t("Cancelar renovação","Cancel renewal"),disabled=not confirm):
+                    result = billing("cancel_subscription")
+                    if result.get("canceled") is not True:
+                        raise ValueError()
+                    report(t("Renovação cancelada.","Renewal canceled."))
+                    st.rerun()
+            elif checkout.get("state")=="open" and checkout.get("checkout_id"):
+                st.link_button(t("Continuar pagamento no Asaas","Continue payment on Asaas"),checkout_url(checkout["checkout_id"]),type="primary",width="stretch")
+            elif checkout.get("state") in ("reserved","active"):
+                st.info(t("Checkout em processamento. Aguarde a confirmação.","Checkout in progress. Await confirmation."))
+            else:
+                st.caption(t("Cartão de crédito, cobrança mensal recorrente pelo Asaas por até 12 meses, cancelável. O acesso pago depende da confirmação do pagamento.","Credit card, monthly recurring charges through Asaas for up to 12 months, cancellable. Paid access requires payment confirmation."))
+                agree=st.checkbox(t("Autorizo iniciar a contratação da assinatura mensal.","I authorize starting the monthly subscription checkout."),key="ka_agree")
+                if st.button(t("Assinar Starter no Asaas","Subscribe to Starter on Asaas"),type="primary",disabled=not agree or (account.get("plan")=="starter" and future(commercial.get("period_end"))),width="stretch"):
+                    result=billing("create_checkout")
+                    checkout_url(result.get("url"))
+                    st.rerun()
+        else:
+            st.info(t("A assinatura estará disponível após a aprovação da sua conta.","Subscription is available after your account is approved."))
+
+
+def privacy_view():
+    with st.expander(t("Privacidade","Privacy")):
+        opts=kinds()
+        kind=st.selectbox(t("Tipo de solicitação","Request type"),list(opts),format_func=opts.get)
+        if st.button(t("Registrar solicitação","Submit request")):
+            rpc("ka_privacy_request",kind=kind)
+            report(t("Solicitação registrada.","Request recorded."))
+            st.rerun()
+        for row in rpc("ka_privacy_mine"):
+            st.caption(opts.get(row["kind"],row["kind"])+" · "+status_label(row["state"])+" · "+row["created_at"])
+        parts={"account":t("Conta","Account"),"documents":t("Documentos","Documents"),"excerpts":t("Trechos","Excerpts"),"queries":t("Consultas","Queries"),"usage":t("Consumo","Usage"),"privacy":t("Privacidade","Privacy")}
+        part=st.selectbox(t("Seção da exportação","Export section"),list(parts),format_func=parts.get)
+        page=st.number_input(t("Página da exportação","Export page"),min_value=1,max_value=5001,value=1,step=1)
+        if st.button(t("Preparar JSON","Prepare JSON")):
+            rows=rpc("ka_privacy_export",section=part,page_offset=(int(page)-1)*20)
+            st.download_button(t("Baixar JSON","Download JSON"),json.dumps(rows, ensure_ascii=False, indent=2),file_name=f"prime-{part}-{page}.json",mime="application/json")
+        remove=st.checkbox(t("Confirmo a exclusão irreversível do meu histórico.","I confirm permanent deletion of my query history."),key="ka_clear_history")
+        if st.button(t("Excluir meu histórico","Delete my history"),disabled=not remove):
+            rpc("ka_privacy_clear_history")
+            state.pop("ka_result",None)
+            report(t("Histórico excluído; consumo registrado permanece.","History removed; recorded usage remains."))
+            st.rerun()
+
+
+def extract_document(file):
+    name=file.name
+    data=file.getvalue()
+    if not 1<=len(data)<=5_000_000 or len(name)>255 or re.search(r"[\\/\x00-\x1f]",name) or not re.search(r"\.(pdf|docx|txt|md)$",name,re.I):
+        raise ValueError()
+    from knowledge_search import extract
+    content=extract(name,data)
+    pdf=isinstance(content,list)
+    pages=content if pdf else [content]
+    chunks=[]
+    total=0
+    for i,page in enumerate(pages,1):
+        words=page.split()
+        total+=len(words)
+        if total>12600:
+            raise ValueError()
+        for j in range(0,len(words),70):
+            text=" ".join(words[j:j+85])
+            if len(chunks)>=180 or len(text)>8000:
+                raise ValueError()
+            chunks.append({"content":text,"page":i if pdf else None})
+            if j+85>=len(words):
+                break
+    if not chunks:
+        raise ValueError()
+    return {"doc_name":name,"doc_hash":hashlib.sha256(data).hexdigest(),"source_bytes":len(data),"chunks":chunks}
+
+
+STOP=set("que qual quais como para com por uma uns dos das nos nas seu sua seus suas este esta isso isto pelo pela em nao the and what which how are for with from into this that those these was were you your".split())
+
+
+def words(value):
+    s="".join(c for c in unicodedata.normalize("NFD",value) if unicodedata.category(c)!="Mn").lower()
+    return re.findall(r"[^\W_]{3,}",s)
+
+
+def search(question,records):
+    terms=set(words(question))-STOP
+    rows=[(r,Counter(words(r["content"]))) for r in records]
+    df={term:sum(term in counts for _,counts in rows) for term in terms}
+    scored=[]
+    for record,counts in rows:
+        score=sum(math.log(1+(len(rows)-df[term]+.5)/(df[term]+.5))*counts[term]/(counts[term]+1.2) for term in terms if counts[term])
+        if score>0:
+            scored.append((score,record))
+    return [record for _,record in sorted(scored,key=lambda x:x[0],reverse=True)[:5]]
+
+
+def ranked_search(question,records):
+    # Preserve the existing Streamlit semantic model; use the commercial
+    # keyword ranker if the local model is unavailable. No document is sent
+    # to a model provider.
+    try:
+        from knowledge_search import retrieve
+        rows=[(r["chunk_id"],r["name"],r["ordinal"],r["content"],r.get("page")) for r in records]
+        picked,_,semantic=retrieve(question,rows,None)
+        if semantic:
+            refs={r["chunk_id"]:r for r in records}
+            return [refs[r[0]] for r in picked],True
+    except Exception:
+        pass
+    return search(question,records),False
+
+
+def workspace(account):
+    aid=account["id"]
+    usage=rpc("ka_workspace_usage",aid=aid)
+    records=rpc("ka_workspace_library",aid=aid)
+    if not isinstance(records,list) or len(records)>180:
+        raise ValueError()
+    metrics=st.columns(3)
+    for col,(label,key) in zip(metrics,[(t("Consultas no período","Queries this period"),"queries"),(t("Documentos","Documents"),"documents"),(t("Trechos","Excerpts"),"chunks")]):
+        col.metric(label,f"{usage[key+'_used']}/{usage[key+'_limit']}")
+    left,right=st.columns([4,7],gap="medium")
+    with left,st.container(border=True):
+        st.subheader(t("Base documental privada","Private document library"))
+        st.caption(t("Arquivos são processados temporariamente no servidor Streamlit. Somente trechos extraídos são armazenados na base privada. Conserve os originais.","Files are processed temporarily on the Streamlit server. Only extracted excerpts are stored in the private library. Keep originals."))
+        file=st.file_uploader(t("Documento (até 5 MB)","Document (up to 5 MB)"),type=["pdf","docx","txt","md"],key="ka_upload_"+str(state.get("ka_upload_id",0)))
+        consent=st.checkbox(t("Confirmo que tenho autorização para processar e armazenar os trechos deste documento.","I confirm authorization to process and store excerpts from this document."),key="ka_upload_consent_"+str(state.get("ka_upload_id",0)))
+        if st.button(t("Adicionar documento","Add document"),disabled=not(file and consent),width="stretch",type="primary"):
+            result=rpc("ka_workspace_add",aid=aid,**extract_document(file))
+            if not isinstance(result.get("created"),bool):
+                raise ValueError()
+            state.ka_upload_id=state.get("ka_upload_id",0)+1
+            state.pop("ka_result",None)
+            report(t("Documento adicionado.","Document added.") if result["created"] else t("Documento já existente.","Document already exists."))
+            st.rerun()
+        docs={r["document_id"]:r["name"] for r in records}
+        if docs:
+            with st.expander(t("Gerenciar documentos","Manage documents")):
+                did=st.selectbox(t("Documento","Document"),list(docs),format_func=docs.get)
+                confirm=st.checkbox(t("Confirmo a remoção dos trechos e do histórico vinculado.","I confirm removal of excerpts and associated history."),key="ka_remove_doc")
+                if st.button(t("Excluir documento","Delete document"),disabled=not confirm):
+                    rpc("ka_workspace_delete",aid=aid,did=did)
+                    state.pop("ka_result",None)
+                    report(t("Documento removido.","Document removed."))
+                    st.rerun()
+    with right,st.container(border=True):
+        st.subheader(t("Consultar documentos","Search documents"))
+        st.caption(t("Busca semântica no servidor com fallback por palavras-chave e referências verificáveis. Nenhum documento é enviado à IA generativa externa.","Server-side semantic search with keyword fallback and verifiable references. Documents are not sent to external generative AI."))
+        for c,pair in zip(st.columns(3),[("Quais são os temas centrais?","What are the key themes?"),("Resuma os pontos principais.","Summarize the main points."),("Quais riscos são citados?","Which risks are mentioned?")]):
+            c.button(t(*pair),on_click=lambda value=t(*pair):state.update(ka_question=value),width="stretch",disabled=not docs)
+        question=st.text_area(t("Pergunta","Question"),max_chars=2000,key="ka_question")
+        first,second=st.columns([2,1])
+        def clear_question():
+            state.ka_question=""
+            state.pop("ka_result",None)
+            state.pop("ka_semantic",None)
+        second.button(t("Nova consulta","New query"),on_click=clear_question,width="stretch")
+        if first.button(t("Consultar","Search"),type="primary",width="stretch",disabled=not docs or not question.strip() or usage["queries_used"]>=usage["queries_limit"]):
+            rid=str(uuid.uuid4())
+            state.pop("ka_result",None)
+            if rpc("ka_workspace_reserve",aid=aid,request_id=rid,query_text=question.strip()) is not True:
+                raise ValueError()
+            try:
+                fresh=rpc("ka_workspace_library",aid=aid)
+                picked,semantic=ranked_search(question.strip(),fresh)
+                ids=[r["chunk_id"] for r in picked]
+                result=rpc("ka_workspace_finish",aid=aid,request_id=rid,chunk_ids=ids,failed=False)
+                if [r["chunk_id"] for r in result]!=ids:
+                    raise ValueError()
+                state.ka_result=ids
+                state.ka_semantic=semantic
+                report(t("Consulta concluída.","Search complete.") if ids else t("Nenhum trecho encontrado.","No matching excerpts."))
+                st.rerun()
+            except (ApiError,ValueError):
+                try:
+                    rpc("ka_workspace_finish",aid=aid,request_id=rid,chunk_ids=[],failed=True)
+                except ApiError:
+                    pass
+                raise
+        if "ka_result" in state:
+            by_id={r["chunk_id"]:r for r in records}
+            st.subheader(t("Resposta e fontes","Answer and sources"))
+            if not state.get("ka_semantic"):
+                st.caption(t("Busca por palavras-chave.","Keyword search."))
+            for i,cid in enumerate(state.ka_result,1):
+                r=by_id.get(cid)
+                if not r:
+                    continue
+                label=f"[{i}] {r['name']} · {t('trecho','excerpt')} {r['ordinal']}"
+                if r.get("page"):
+                    label+=f" · {t('pág.','p.')} {r['page']}"
+                with st.expander(label,expanded=i==1):
+                    st.text(r["content"])
+        with st.expander(t("Histórico individual","Individual history")):
+            page=st.number_input(t("Página","Page"),min_value=1,max_value=2001,step=1,key="ka_history_page")
+            for item in rpc("ka_workspace_history",aid=aid,page_offset=(page-1)*20):
+                st.write(item["question"])
+                st.caption(item["created_at"]+" · "+item["status"])
+                if item.get("answer"):
+                    st.text(item["answer"])
+                for ref in item.get("source_refs") or []:
+                    st.caption(f"{ref['name']} · {t('trecho','excerpt')} {ref['ordinal']}"+(f" · {t('pág.','p.')} {ref['page']}" if ref.get("page") else ""))
+
+
+def admin_view(commercial,checkout):
+    with st.container(border=True):
+        st.subheader(t("Administração de clientes","Customer administration"))
+        st.caption(t("Apenas metadados de contas, sem acesso aos documentos dos clientes.","Account metadata only; no access to customer documents."))
+        if checkout.get("ready"):
+            st.success(t("Checkout do Knowledge habilitado.","Knowledge checkout enabled."))
+        elif st.button(t("Ativar checkout do Knowledge (sem cobrança)","Enable Knowledge checkout (no charge)")):
+            if billing("setup").get("ready") is not True:
+                raise ValueError()
+            report(t("Checkout ativado. Nenhuma cobrança criada.","Checkout enabled. No charge created."))
+            st.rerun()
+        if st.button(t("Validar conexão Asaas (sem cobrança)","Validate Asaas connection (no charge)")):
+            r=call("/api/asaas-status",token=state.ka_token,billing=True)
+            if r.get("connected") is True:
+                st.success(t("Asaas: conexão validada. Nenhuma cobrança criada.","Asaas: connected. No charge created."))
+            else:
+                st.error(t("Asaas não validado.","Asaas not validated."))
+        page=st.number_input(t("Página de clientes","Customer page"),min_value=1,max_value=2001,step=1,key="ka_admin_page")
+        for a in rpc("ka_admin_list",page_offset=(page-1)*50):
+            aid=a["id"]
+            with st.container(border=True):
+                st.subheader(a["name"])
+                st.write(status_label(a["status"]))
+                st.caption(aid)
+                cols=st.columns(2)
+                for col,(s,label) in zip(cols,[("approved",t("Aprovar","Approve")),("blocked",t("Bloquear","Block"))]):
+                    if col.button(label,key=aid+s,disabled=a["status"]==s):
+                        rpc("ka_admin_set_status",target_account=aid,desired_status=s)
+                        report(t("Situação atualizada.","Account updated."))
+                        st.rerun()
+                if commercial.get("enabled"):
+                    with st.expander(t("Assinatura e conciliação Asaas","Subscription and Asaas reconciliation")):
+                        st.caption(t("Cobrança avulsa no Asaas, com esta referência exata. Não cobre um período ainda vigente.","Detached Asaas payment with this exact reference. Do not charge an active period."))
+                        st.code("PRIME-KA STARTER | "+aid,language=None)
+                        st.write(t("Valor esperado: ","Expected amount: ")+price(commercial["price_cents"]))
+                        ref=st.text_input(t("Identificador da cobrança Asaas (pay_...)","Asaas payment ID (pay_...)"),max_chars=104,key="ka_pay_"+aid)
+                        payer=st.checkbox(t("Conferi o titular e autorizo a conciliação.","I verified the payer and authorize reconciliation."),key="ka_payer_"+aid)
+                        if st.button(t("Verificar pagamento e ativar período","Verify payment and activate period"),key="ka_reconcile_"+aid,disabled=not payer or a["status"]!="approved"):
+                            if not re.fullmatch(r"pay_[\w-]{1,100}",ref.strip(),re.ASCII):
+                                raise ValueError()
+                            r=call("/api/reconcile",{"aid":aid,"payment_id":ref.strip(),"confirmed":True},state.ka_token,billing=True)
+                            if not isinstance(r.get("created"),bool):
+                                raise ValueError()
+                            report(t("Pagamento confirmado e período ativado.","Payment confirmed and period activated.") if r["created"] else t("Pagamento já registrado; nenhuma alteração.","Payment already recorded; no change."))
+                            st.rerun()
+                        if a.get("plan_code")=="starter":
+                            desired=st.selectbox(t("Alterar acesso","Change access"),["paused","past_due","canceled","active"],format_func=status_label,key="ka_access_"+aid)
+                            if st.button(t("Aplicar (não altera cobrança Asaas)","Apply (does not alter Asaas charge)"),key="ka_apply_"+aid):
+                                rpc("ka_admin_pause_paid",aid=aid,desired=desired)
+                                st.rerun()
+        with st.expander(t("Solicitações de privacidade","Privacy requests")):
+            page=st.number_input(t("Página de solicitações","Request page"),min_value=1,max_value=2001,step=1,key="ka_privacy_page")
+            for r in rpc("ka_privacy_admin_list",page_offset=(page-1)*50):
+                rid=r["id"]
+                st.write(r["name"]+" · "+kinds().get(r["kind"],r["kind"])+" · "+status_label(r["state"]))
+                st.caption(r["created_at"])
+                if r["state"]=="pending" and st.button(t("Iniciar análise","Start review"),key="ka_review_"+rid):
+                    rpc("ka_privacy_admin_update",rid=rid,desired="in_progress")
+                    st.rerun()
+                if r["state"]=="in_progress":
+                    confirm=st.checkbox(t("Atendimento e comunicação concluídos.","Request fulfilled and communicated."),key="ka_review_confirm_"+rid)
+                    if st.button(t("Registrar conclusão","Mark resolved"),disabled=not confirm,key="ka_resolve_"+rid):
+                        rpc("ka_privacy_admin_update",rid=rid,desired="resolved")
+                        st.rerun()
 
 
 st.html("""<style>
-.stApp{
-  background:radial-gradient(ellipse at 74% 0,#122136 0,transparent 45%),#070b13;
-  color:#f5f5f5;
-}
+.stApp{background:radial-gradient(ellipse at 74% 0,#122136 0,transparent 45%),#070b13;color:#f5f5f5}
 [data-testid="stHeader"]{background:#070b13;border-bottom:1px solid #233749}
 .stMainBlockContainer{max-width:1320px;padding:4rem clamp(1.25rem,4vw,3.5rem) 2.5rem}
-.hero{
-  display:grid;grid-template-columns:minmax(0,1fr) 160px;
-  align-content:center;align-items:center;gap:5px 28px;
-  background:radial-gradient(ellipse at 85% 20%,#2489cd25,transparent 50%),
-    repeating-linear-gradient(125deg,transparent 0 42px,#75caff09 43px 44px,transparent 45px 80px),
-    linear-gradient(110deg,#0a1422,#102a44);
-  border:1px solid #315673;border-radius:15px;
-  padding:28px 36px;box-shadow:0 16px 48px #0003;margin:2px 0 12px;
-}
-.hero::after{
-  content:"";grid-column:2;grid-row:1/4;width:100%;aspect-ratio:1;
-  background:#070b13 url("data:image/webp;base64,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") center/contain no-repeat;
-  border:1px solid #365571;border-radius:10px;
-}
-.hero b{grid-column:1;color:#75caff;font:650 12px Inter,system-ui,sans-serif;letter-spacing:2px}
-.hero h1{grid-column:1;font:750 clamp(28px,4vw,49px)/1.13 Inter,system-ui,sans-serif;color:#f5f5f5;letter-spacing:-.045em;padding:8px 0;margin:0;overflow-wrap:anywhere}
-.hero span{grid-column:1;color:#c0d2e2;font:400 16px/1.5 Inter,system-ui,sans-serif}
-[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stForm"]{
-  background:linear-gradient(155deg,#132031,#0b1421);
-  border:1px solid #2b465c!important;border-radius:12px!important;
-  box-shadow:0 8px 26px #0002;
-}
-[data-testid="stForm"]{max-width:620px;width:100%;margin:0 auto;padding:26px!important}
-[data-testid="stFormSubmitButton"] button{width:100%;font-weight:650}
-[data-testid="stVerticalBlockBorderWrapper"] h2,[data-testid="stVerticalBlockBorderWrapper"] h3,[data-testid="stForm"] h3{
-  letter-spacing:-.025em;color:#f5f5f5;padding-bottom:12px;border-bottom:1px solid #2b465c;
-}
-[data-testid="stCaptionContainer"]{color:#abbccc}
-[data-testid="stFileUploaderDropzone"]{background:#0a1725;border:1px dashed #375b78;border-radius:9px;padding:15px}
+.hero{background:radial-gradient(ellipse at 85% 20%,#2489cd25,transparent 50%),linear-gradient(110deg,#0a1422,#102a44);border:1px solid #315673;border-radius:15px;padding:28px 36px;box-shadow:0 16px 48px #0003;margin:2px 0 12px}
+.hero b{color:#75caff;font:650 12px Inter,system-ui,sans-serif;letter-spacing:2px}
+.hero h1{font:750 clamp(28px,4vw,49px)/1.13 Inter,system-ui,sans-serif;color:#f5f5f5;letter-spacing:-.045em;padding:8px 0;margin:0}
+.hero span{color:#c0d2e2;font:400 16px/1.5 Inter,system-ui,sans-serif}
+[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stForm"]{background:linear-gradient(155deg,#132031,#0b1421);border:1px solid #2b465c!important;border-radius:12px!important;box-shadow:0 8px 26px #0002}
+[data-testid="stForm"]{max-width:720px;width:100%;margin:0 auto;padding:20px!important}
+[data-testid="stFileUploaderDropzone"]{background:#0a1725;border:1px dashed #375b78;border-radius:9px}
 [data-testid="stExpander"] details{background:#0b1521;border:1px solid #2b465c;border-radius:9px}
-.stButton button,[data-testid="stFormSubmitButton"] button,[data-testid="stFileUploader"] button{
-  min-height:44px;padding:.65rem .9rem;border-radius:8px;font-weight:600;
-  transition:background-color .16s,border-color .16s,box-shadow .16s;
-}
-.stButton button:not(:disabled):hover,[data-testid="stFormSubmitButton"] button:not(:disabled):hover{
-  border-color:#75caff;box-shadow:0 4px 16px #1687d824;
-}
-[data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea{color:#f5f5f5}
-[data-testid="stTextArea"] textarea{min-height:125px;line-height:1.55}
-:where(button,input,textarea,summary,a):focus-visible{outline:2px solid #75caff;outline-offset:3px}
+.stButton button,[data-testid="stFormSubmitButton"] button{min-height:44px;border-radius:8px;font-weight:600}
 .stMainBlockContainer a{color:#75caff;text-underline-offset:3px}
-@media(max-width:760px){
-  .stMainBlockContainer{padding:3.5rem 1rem 1.5rem}
-  .hero{grid-template-columns:minmax(0,1fr) 100px;padding:22px;gap:5px 14px}
-  .hero b{font-size:10px;letter-spacing:1.3px}
-  .hero h1{font-size:clamp(26px,4.6vw,35px)}
-  .hero span{font-size:14px}
-  [data-testid="stForm"]{padding:19px!important}
-}
-@media(max-width:420px){
-  .hero{grid-template-columns:minmax(0,1fr) 72px;padding:17px;gap:5px 10px}
-  .hero h1{font-size:25px}
-  .hero span{font-size:13px}
-}
-@media(prefers-reduced-motion:reduce){.stButton button,[data-testid="stFormSubmitButton"] button{transition:none}}
+@media(max-width:760px){.stMainBlockContainer{padding:3.5rem 1rem 1.5rem}.hero{padding:22px}.hero b{font-size:10px}.hero h1{font-size:30px}.hero span{font-size:14px}}
 </style>""")
-st.radio("Idioma / Language", ["PT", "EN"], horizontal=True, key="lang", on_change=forget_consent)
-st.html("""<div class="hero"><b>PRIME PERFORMANCE DIGITAL</b><h1>AI Knowledge Assistant</h1><span>"""
-        + t("Consulte seus documentos e confira os trechos de origem.",
-            "Ask your documents and review the original excerpts.") + "</span></div>")
-password = secret("APP_PASSWORD")
-if len(password.strip()) < 16:
-    st.warning(t("Acesso desativado. Configure APP_PASSWORD nos Secrets do Streamlit.",
-                 "Access disabled. Set APP_PASSWORD in Streamlit Secrets."))
-    st.stop()
-
-if not state.get("authenticated"):
-    with st.form("signin", clear_on_submit=True):
-        st.subheader(t("Acesso restrito", "Restricted access"))
-        supplied = st.text_input(t("Senha de acesso", "Access password"), type="password")
-        if st.form_submit_button(t("Entrar", "Sign in"), type="primary"):
-            if time.monotonic() < state.get("retry", 0):
-                st.warning(t("Aguarde alguns segundos.", "Wait a few seconds."))
-            elif hmac.compare_digest(supplied.encode(), password.encode()):
-                state.authenticated = True
-                reset_library()
-                st.rerun()
+bar=st.columns([4,1])
+with bar[0]:
+    st.radio("Idioma / Language",["PT","EN"],horizontal=True,key="lang")
+with bar[1]:
+    if state.get("ka_token"):
+        st.button(t("Sair","Sign out"),on_click=logout)
+st.html('<div class="hero"><b>PRIME PERFORMANCE DIGITAL</b><h1>AI Knowledge Assistant</h1><span>'+t("Área do cliente","Customer workspace")+"</span></div>")
+if state.get("ka_notice"):
+    level,message=state.pop("ka_notice")
+    getattr(st,level)(message)
+if not state.get("ka_token"):
+    auth_view()
+else:
+    try:
+        user=call("/auth/v1/user",token=state.ka_token,method="GET")
+        if not user.get("id") or not user.get("email_confirmed_at"):
+            raise ApiError(401)
+        if rpc("ka_release_state")!="production":
+            raise ApiError(403)
+        account=rpc("ka_my_account")
+        admin=rpc("ka_is_admin") is True
+        commercial=rpc("ka_commercial_status")
+        checkout=rpc("ka_checkout_status")
+        with st.container(border=True):
+            st.subheader(t("Minha conta","My account"))
+            if account:
+                st.write(account["name"])
+                st.write(status_label(account["status"]))
+                if account.get("access_granted"):
+                    st.success(t("Acesso autorizado.","Access authorized."))
+                else:
+                    st.info(t("Aguarde a aprovação administrativa.","Await administrative approval.") if account["status"]=="pending" else t("Acesso indisponível.","Access unavailable."))
+                if account.get("trial_ends_at"):
+                    st.caption(t("Término da demonstração: ","Trial ends: ")+account["trial_ends_at"])
             else:
-                state.retry = time.monotonic() + 3
-                st.error(t("Senha incorreta.", "Incorrect password."))
-    st.stop()
-
-key = secret("ALURA_AGENTE_API_KEY").strip()
-library, workspace = st.columns([4, 7], gap="medium")
-with library, st.container(border=True):
-    st.subheader(t("Base de documentos", "Document library"))
-    st.caption(t("Base temporária. Guarde os originais. Até 5 arquivos por envio, 5 MB cada.",
-                 "Temporary library. Keep originals. Up to 5 files per batch, 5 MB each."))
-    files = st.file_uploader("PDF · TXT · MD · DOCX", type=["pdf", "txt", "md", "docx"],
-                             accept_multiple_files=True, key=f"files_{state.upload_id}")
-    if st.button(t("Adicionar à base", "Add to library"), disabled=not files, width="stretch"):
-        try:
-            updated = add(files, state.rows)
-        except Exception:
-            st.error(t("Confira o formato e o texto. Limites de 150 páginas por PDF e 180 trechos por sessão.",
-                       "Check file format and text. Limit of 150 pages per PDF and 180 excerpts per session."))
-        else:
-            state.notice = updated != state.rows
-            state.rows, state.vectors, state.result = updated, None, None
-            state.upload_id += 1
-            forget_consent()
-            st.rerun()
-    if "notice" in state:
-        n = state.pop("notice")
-        st.success(t("Base atualizada.", "Library updated.") if n else
-                   t("Arquivos já adicionados.", "Files already added."))
-    names = {row[0]: row[1] for row in state.rows}
-    st.write(t(f"Documentos · {len(names)}   /   Trechos · {len(state.rows)}",
-               f"Documents · {len(names)}   /   Excerpts · {len(state.rows)}"))
-    if any(len(r) == 4 and r[1].lower().endswith(".pdf") for r in state.rows):
-        st.info(t("Reenvie os PDFs antigos e clique em Adicionar à base para incluir as páginas nas fontes.",
-                  "Upload older PDFs again and add them to the library to include page numbers."))
-    for name in names.values():
-        st.text(name)
-    with st.expander(t("Gerenciar base", "Manage library")):
-        confirm = st.checkbox(t("Confirmo a limpeza desta sessão", "Clear this session's library"),
-                              key=f"confirm_{state.upload_id}")
-        st.button(t("Limpar base", "Clear library"), on_click=reset_library, disabled=not confirm)
-
-with workspace, st.container(border=True):
-    st.subheader(t("Pergunte aos documentos", "Ask your documents"))
-    for col, pair in zip(st.columns(3), [
-        ("Quais são os temas centrais?", "What are the key themes?"),
-        ("Resuma os pontos principais.", "Summarize the main points."),
-        ("Quais riscos são citados?", "Which risks are mentioned?")]):
-        col.button(t(*pair), on_click=select_query, args=(t(*pair),), width="stretch")
-    question = st.text_area(t("Pergunta", "Question"), key="question", max_chars=2000,
-                            on_change=forget_consent)
-    if key:
-        st.checkbox(t("Enviar esta pergunta e até cinco trechos ao Gemini para gerar a resposta.",
-                      "Send this question and up to five excerpts to Gemini to generate an answer."),
-                    key="consent")
-    else:
-        st.caption(t("Busca local com trechos originais. Gemini desativado.",
-                     "Local search with original excerpts. Gemini disabled."))
-    def submit():
-        state.pending = (state.question.strip(), bool(key and state.consent))
-        forget_consent()
-        state.result = None
-
-    def clear_query():
-        select_query("")
-        state.result = None
-
-    first, second = st.columns([2, 1])
-    first.button(t("Consultar", "Search"), type="primary", width="stretch", on_click=submit,
-                 disabled=not state.rows or not question.strip())
-    second.button(t("Nova consulta", "New query"), width="stretch", on_click=clear_query)
-    if "pending" in state:
-        query, allow = state.pop("pending")
-        with st.spinner(t("Consultando a base…", "Searching documents…")):
-            sources, state.vectors, semantic = retrieve(query, state.rows, state.vectors)
-            answer = None
-            state.failure = "empty"
-            if allow and sources:
-                try:
-                    answer = generate(key, query, sources, state.lang == "EN")
-                except Exception as exc:
-                    code = getattr(exc, "code", None)
-                    state.failure = code if isinstance(code, int) else "connection"
-            state.result = (query, answer, sources, semantic, allow)
-    st.subheader(t("Resposta e fontes", "Answer and sources"))
-    if state.result:
-        query, answer, sources, semantic, allow = state.result
-        st.text(query)
-        if not semantic:
-            st.warning(t("Modelo indisponível. Busca por palavras-chave.",
-                         "Model unavailable. Using keyword search."))
-        if not sources:
-            st.info(t("Nenhum trecho encontrado.", "No matching excerpts."))
-        elif allow and not answer:
-            issues = {
-                400: ("Pedido recusado. Confira a chave e os parâmetros.", "Check the key and request parameters."),
-                401: ("Verifique a chave no AI Studio.", "Verify the key in AI Studio."),
-                403: ("Confira as permissões da chave e do projeto.", "Check key and project permissions."),
-                404: ("Modelo indisponível para este projeto.", "Model unavailable for this project."),
-                429: ("Limite de uso atingido. Confira as cotas no AI Studio.", "Usage limit reached. Check AI Studio quotas."),
-                "empty": ("Sem texto na resposta. Reformule a pergunta.", "Empty response. Rephrase the question."),
-                "connection": ("Falha de conexão ou do aplicativo.", "Connection or application error."),
-            }
-            status = state.get("failure", "connection")
-            label = f"Gemini ({status})" if isinstance(status, int) else "Gemini"
-            detail = issues.get(status, ("Falha no serviço. Tente mais tarde.", "Service error. Try later."))
-            st.warning(f"{label} · {t(*detail)}")
-        if answer:
-            answer = render_answer(answer, sources)
-            st.caption(t("Os números entre colchetes identificam as fontes abaixo.",
-                         "Numbers in brackets refer to the sources below."))
-        report = [query, answer or ""]
-        for i, (_, name, number, text, *pages) in enumerate(sources, 1):
-            ref = f"[{i}] {name} · {t('trecho', 'excerpt')} {number}"
-            if pages and pages[0]:
-                ref += f" · {t('pág.', 'p.')} {pages[0]}"
-            report.extend([ref, text])
-            with st.expander(ref, expanded=i == 1):
-                st.text(text)
-        if sources:
-            with st.expander(t("Copiar consulta e fontes", "Copy query and sources")):
-                st.code("\n\n".join(report), language=None, wrap_lines=True)
-    else:
-        st.caption(t("Adicione um documento e envie uma pergunta.", "Add a document and ask a question."))
-
-st.button(t("Sair e limpar sessão", "Sign out and clear session"), on_click=logout)
-st.markdown("[A solution by Prime Performance Digital](https://primeperformancedigital.com.br/)")
+                with st.form("ka_enrollment"):
+                    name=st.text_input(t("Nome do cliente ou empresa","Customer or company name"),max_chars=120).strip()
+                    if st.form_submit_button(t("Solicitar acesso","Request access"),type="primary"):
+                        if not 2<=len(name)<=120:
+                            raise ValueError()
+                        rpc("ka_enroll",account_name=name)
+                        st.rerun()
+        if account:
+            plan_view(account,commercial,checkout)
+            privacy_view()
+            if account.get("access_granted"):
+                workspace(account)
+        if admin:
+            admin_view(commercial,checkout)
+    except (ApiError,ValueError) as exc:
+        show_error(exc)
+st.markdown("[Prime Performance Digital](https://primeperformancedigital.com.br/)")
