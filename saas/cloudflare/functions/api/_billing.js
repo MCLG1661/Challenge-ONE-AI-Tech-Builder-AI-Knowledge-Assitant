@@ -18,13 +18,14 @@ export async function config(env){
  const derive=async label=>hex(await crypto.subtle.sign('HMAC',hmac,encoder.encode(label)));
  return {key,asaas,proof:await derive('Prime-KA:database-scoped-checkout:v1'),hook:await derive('Prime-KA:Asaas-webhook:v1')};
 }
+// Workers compatibility: do not follow redirects; non-2xx responses are rejected below.
 export async function rpc(c,token,name,body={}){
- const res=await fetch(PROJECT_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:c.key,...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(12000)});
+ const res=await fetch(PROJECT_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:c.key,...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'manual',signal:AbortSignal.timeout(12000)});
  if(!res.ok){const e=Error('database');e.status=res.status;throw e}return res.json();
 }
 export const operation=(c,token,op,d)=>rpc(c,token,'ka_checkout_operation',{proof:c.proof,op,d});
 export async function provider(c,path,method='GET',data){
- const res=await fetch(ROOT+path,{method,headers:{access_token:c.asaas,'User-Agent':'PrimeKnowledgeAssistant/1.0',Accept:'application/json',...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{}),redirect:'error',signal:AbortSignal.timeout(18000)});
+ const res=await fetch(ROOT+path,{method,headers:{access_token:c.asaas,'User-Agent':'PrimeKnowledgeAssistant/1.0',Accept:'application/json',...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{}),redirect:'manual',signal:AbortSignal.timeout(18000)});
  if(!res.ok){let e=Error('provider');e.status=res.status;throw e}
  const raw=await res.text();if(raw.length>1000000)throw Error('provider');return JSON.parse(raw);
 }

@@ -28,3 +28,13 @@ test('provider failure returns a generic negative result',async t=>{
   t.mock.method(globalThis,'fetch',async url=>String(url).endsWith('ka_release_state')?Response.json('production'):String(url).endsWith('ka_is_admin')?Response.json(true):Response.json({error:'private error'}, {status:401}));
   const r=await onRequestPost({request:request(),env});assert.equal(r.status,422);assert.deepEqual(await r.json(),{connected:false});
 });
+
+test('a redirect from Supabase is rejected without requesting Asaas',async t=>{
+  const mock=t.mock.method(globalThis,'fetch',async (url,options)=>{
+    assert.equal(options.redirect,'manual');
+    assert.equal(new URL(url).hostname.endsWith('.supabase.co'),true);
+    return new Response(null,{status:302,headers:{Location:'https://example.invalid/'}});
+  });
+  const r=await onRequestPost({request:request(),env});
+  assert.equal(r.status,422);assert.deepEqual(await r.json(),{connected:false});assert.equal(mock.mock.callCount(),1);
+});
