@@ -20,7 +20,7 @@ export async function config(env){
 }
 export async function rpc(c,token,name,body={}){
  const res=await fetch(PROJECT_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:c.key,...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(12000)});
- if(!res.ok)throw Error('database');return res.json();
+ if(!res.ok){const e=Error('database');e.status=res.status;throw e}return res.json();
 }
 export const operation=(c,token,op,d)=>rpc(c,token,'ka_checkout_operation',{proof:c.proof,op,d});
 export async function provider(c,path,method='GET',data){

@@ -1,14 +1,16 @@
 import {SITE,HOOK,config,digest,events,rpc,operation,provider,bodyToken,readBody,ownHook,checkoutPayload,checkoutUrl,safeId,reply} from './_billing.js';
 import {PROJECT_KEY} from '../../src/config.js';
 export async function onRequestPost({request,env}){
- let adminSetup=false,step='unknown';
+ let adminSetup=false,step='request',action;
  try{
   if(request.headers.get('Origin')!==SITE||new URL(request.url).origin!==SITE)return reply({error:'denied'},403);
-  const token=bodyToken(request),{action}=await readBody(request);
+  ({action}=await readBody(request));
+  step='auth_token';const token=bodyToken(request);
   if(action==='setup'){
    // Authenticate the administrator using the project's already-public key, before revealing diagnostic status.
    const auth={key:PROJECT_KEY};
-   if(await rpc(auth,token,'ka_release_state')!=='production'||await rpc(auth,token,'ka_is_admin')!==true)return reply({error:'denied'},403);
+   step='auth_release';if(await rpc(auth,token,'ka_release_state')!=='production')return reply({error:'denied'},403);
+   step='auth_admin';if(await rpc(auth,token,'ka_is_admin')!==true)return reply({error:'denied'},403);
    adminSetup=true;
    if(env.KA_PRODUCTION_ENABLED!=='true')return reply({error:'setup_KA_PRODUCTION_ENABLED'},422);
    if(env.KA_ASAAS_PRODUCTION_AUTHORIZED!=='true')return reply({error:'setup_KA_ASAAS_PRODUCTION_AUTHORIZED'},422);
@@ -51,6 +53,10 @@ export async function onRequestPost({request,env}){
    if(e.message==='knowledge_webhook_not_unique')return reply({error:'knowledge_webhook_not_unique'},422);
    const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?'_'+e.status:'';
    return reply({error:'setup_'+step+status},422);
+  }
+  if(action==='setup'&&['auth_token','auth_release','auth_admin'].includes(step)){
+   const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?'_'+e.status:'';
+   return reply({error:'setup_'+step+status},step==='auth_token'?401:502);
   }
   return reply({error:'unable_to_complete'},422);
  }

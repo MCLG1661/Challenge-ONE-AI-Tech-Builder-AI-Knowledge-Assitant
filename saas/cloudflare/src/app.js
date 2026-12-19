@@ -154,7 +154,7 @@ async function billingAction(action){
  try{result=await res.json()}catch{if(action==='setup')throw Error('setup_response_'+res.status);throw Error('payment')}
  if(!res.ok){
   if(result.error==='knowledge_webhook_not_unique')throw Error('knowledge_webhook_not_unique');
-  if(action==='setup'&&/^setup_(KA_PRODUCTION_ENABLED|KA_ASAAS_PRODUCTION_AUTHORIZED|KA_SUPABASE_PUBLISHABLE_KEY|KA_ASAAS_PRODUCTION_API_KEY|config|list_webhooks|update_webhook|verify_webhook|register_webhook)(_[45][0-9]{2})?$/.test(result.error||''))throw Error(result.error);
+  if(action==='setup'&&/^setup_(KA_PRODUCTION_ENABLED|KA_ASAAS_PRODUCTION_AUTHORIZED|KA_SUPABASE_PUBLISHABLE_KEY|KA_ASAAS_PRODUCTION_API_KEY|auth_token|auth_release|auth_admin|config|list_webhooks|update_webhook|verify_webhook|register_webhook)(_[45][0-9]{2})?$/.test(result.error||''))throw Error(result.error);
   if(action==='setup')throw Error('setup_response_'+res.status);
   throw Error('payment')
  }
@@ -303,11 +303,14 @@ async function render(){
     const [mode,account,isAdmin,commercial]=await Promise.all([rpc('ka_release_state'),rpc('ka_my_account'),rpc('ka_is_admin'),rpc('ka_commercial_status')]);
     if(mode!==(production?'production':'development')){put(body,'p',t('Ambiente não autorizado. Nenhum documento ou pagamento foi acessado.','Environment not authorized. No documents or payments accessed.'),{class:'notice error'});}
     else{
-      if(production&&!isAdmin&&await rpc('ka_operator_mfa_required'))await mfa(body,user);
       const p=section(body,t('Minha conta','My account'));
       if(!account){const name=input(p,t('Nome do cliente ou empresa','Customer or company name'),{maxLength:120});button(p,t('Solicitar acesso','Request access'),async()=>{const value=name.value.trim();if(value.length<2||value.length>120)throw new Error('name');await rpc('ka_enroll',{account_name:value});await render()})}
       else{put(p,'h3',account.name);put(p,'p',statusLabel(account.status));put(p,'p',account.access_granted?t('Acesso autorizado.','Access authorized.'):account.status==='pending'?t('Aguarde a aprovação administrativa.','Await administrative approval.'):t('Acesso indisponível.','Access unavailable.'),{class:'notice '+(account.access_granted?'success':'')});if(account.trial_ends_at)put(p,'p',t('Término da demonstração: ','Trial ends: ')+new Date(account.trial_ends_at).toLocaleString(lang==='EN'?'en-US':'pt-BR'),{class:'muted'});await customerPrivacy(body,commercial,account);if(account.access_granted)await workspace(body,account)}
       if(isAdmin)await admin(body,commercial);
+      else if(production&&await rpc('ka_operator_mfa_required')){
+        const panel=details(body,t('Administração de clientes','Customer administration'));
+        await mfa(panel,user);
+      }
     }
     if(epoch===rendering&&token){pending.replaceWith(body);footer()}
   }catch(e){if(epoch!==rendering)return;if(e?.status===401||e?.status===403){token=null;workspaceResult=[];report(t('Sessão encerrada. Entre novamente.','Session ended. Sign in again.'),'error');return render()}pending.textContent=errorText(e);pending.className='notice error';footer()}
