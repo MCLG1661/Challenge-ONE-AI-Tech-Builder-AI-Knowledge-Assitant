@@ -1,6 +1,8 @@
 import {PROJECT_URL,uuid,jwt} from '../../src/core.js';
 export const SITE='https://prime-knowledge-assistant.pages.dev';
+export const STREAMLIT_SITE='https://prime-knowledge-assistant.streamlit.app';
 export const HOOK=SITE+'/api/asaas-webhook';
+export const trustedOrigin=req=>new URL(req.url).origin===SITE&&[SITE,STREAMLIT_SITE].includes(req.headers.get('Origin'));
 const ROOT='https://api.asaas.com/v3';
 const encoder=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
@@ -47,6 +49,6 @@ export function checkoutPayload(id,cents,clock=new Date()){
  const tomorrow=new Date(clock.getTime()+86400000);
  const end=new Date(tomorrow);end.setUTCFullYear(end.getUTCFullYear()+1);
  const date=x=>x.toISOString().slice(0,10);
- return {billingTypes:['CREDIT_CARD'],chargeTypes:['RECURRENT'],minutesToExpire:60,externalReference:reference(id),callback:{successUrl:SITE,cancelUrl:SITE,expiredUrl:SITE},items:[{name:'Prime Knowledge Assistant Starter',description:'Plano Starter mensal — Prime Knowledge Assistant',quantity:1,value:cents/100}],subscription:{cycle:'MONTHLY',nextDueDate:date(tomorrow),endDate:date(end)}};
+ return {billingTypes:['CREDIT_CARD'],chargeTypes:['RECURRENT'],minutesToExpire:60,externalReference:reference(id),callback:{successUrl:STREAMLIT_SITE,cancelUrl:STREAMLIT_SITE,expiredUrl:STREAMLIT_SITE},items:[{name:'Prime Knowledge Assistant Starter',description:'Plano Starter mensal — Prime Knowledge Assistant',quantity:1,value:cents/100}],subscription:{cycle:'MONTHLY',nextDueDate:date(tomorrow),endDate:date(end)}};
 }
 export const checkoutUrl=id=>{if(!uuid(id))throw Error('invalid_checkout');return 'https://asaas.com/checkoutSession/show?id='+encodeURIComponent(id)};

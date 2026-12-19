@@ -23,7 +23,7 @@ test('server API requests remain compatible with Workers and reject redirects',a
 
 import {onRequestPost} from '../functions/api/checkout.js';
 import {PROJECT_KEY} from '../src/config.js';
-import {SITE,HOOK} from '../functions/api/_billing.js';
+import {SITE,HOOK,STREAMLIT_SITE,trustedOrigin} from '../functions/api/_billing.js';
 const cc={id:'wh_cc',name:'CareerCompass Production',url:'https://rjnpswhsifldahkrkngv.supabase.co/functions/v1/asaas-webhook'};
 const knowledge={id:'wh_ka',name:'Prime Knowledge Assistant Produção',url:HOOK,enabled:true};
 async function setup(t,{initial=[],held=true,createError=0,admin=true}={}){
@@ -59,3 +59,10 @@ test('durable reservation blocks another creation attempt',async t=>{const x=awa
 test('definitive rejection releases reservation',async t=>{const x=await setup(t,{createError:400});assert.equal(x.json.error,'setup_create_webhook_400');assert.ok(x.calls.some(c=>c.body?.action==='release'))});
 test('uncertain failure does not release reservation',async t=>{const x=await setup(t,{createError:500});assert.equal(x.json.error,'setup_create_webhook');assert.ok(!x.calls.some(c=>c.body?.action==='release'))});
 test('non-admin cannot list or provision webhooks',async t=>{const x=await setup(t,{admin:false});assert.equal(x.code,403);assert.ok(!x.calls.some(c=>c.path.startsWith('/v3/')))});
+
+test('Streamlit is an authorized first-party origin; unrelated origins are rejected',()=>{
+ assert.equal(trustedOrigin(new Request(SITE+'/api/checkout',{headers:{Origin:STREAMLIT_SITE}})),true);
+ assert.equal(trustedOrigin(new Request(SITE+'/api/checkout',{headers:{Origin:'https://example.invalid'}})),false);
+ assert.equal(trustedOrigin(new Request('https://example.invalid/api/checkout',{headers:{Origin:STREAMLIT_SITE}})),false);
+ assert.deepEqual(checkoutPayload(id,3990).callback,{successUrl:STREAMLIT_SITE,cancelUrl:STREAMLIT_SITE,expiredUrl:STREAMLIT_SITE});
+});

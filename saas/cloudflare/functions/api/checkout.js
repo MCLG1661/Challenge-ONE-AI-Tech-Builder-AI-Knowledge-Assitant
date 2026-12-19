@@ -1,10 +1,10 @@
-import {SITE,HOOK,config,digest,events,rpc,operation,provider,bodyToken,readBody,ownHook,checkoutPayload,checkoutUrl,safeId,reply} from './_billing.js';
+import {SITE,HOOK,config,digest,events,rpc,operation,provider,bodyToken,readBody,ownHook,checkoutPayload,checkoutUrl,safeId,reply,trustedOrigin} from './_billing.js';
 import {PROJECT_KEY} from '../../src/config.js';
 import {uuid,validEmail} from '../../src/core.js';
 export async function onRequestPost({request,env}){
  let adminSetup=false,step='request',action;
  try{
-  if(request.headers.get('Origin')!==SITE||new URL(request.url).origin!==SITE)return reply({error:'denied'},403);
+  if(!trustedOrigin(request))return reply({error:'denied'},403);
   ({action}=await readBody(request));
   step='auth_token';const token=bodyToken(request);
   if(action==='setup'){
