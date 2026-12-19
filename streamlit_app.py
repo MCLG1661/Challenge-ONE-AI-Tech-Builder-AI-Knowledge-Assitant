@@ -20,7 +20,7 @@ PROJECT_URL = "https://qxixnudfdpcevdscyqfz.supabase.co"
 PROJECT_KEY = "sb_publishable_q1yFgh2NgOJRJILIW0IHsg_0H2lEyfP"
 BILLING_HOST = "https://prime-knowledge-assistant.pages.dev"
 APP_ORIGIN = "https://prime-knowledge-assistant.streamlit.app"
-st.set_page_config(page_title="AI Knowledge Assistant · Prime Performance", layout="wide", page_icon="📚")
+st.set_page_config(page_title="AI Knowledge Assistant · Prime Performance Digital", layout="wide", page_icon="📚")
 state = st.session_state
 
 
@@ -165,6 +165,9 @@ def auth_view():
     with st.container(border=True):
         st.subheader(t("Acesso", "Access"))
         mode = st.radio(t("Opção de acesso","Access option"), list(modes), format_func=modes.get, horizontal=True, key="ka_auth_mode")
+        if mode == "login":
+            st.caption(t("Primeiro acesso? Selecione Cadastrar, confirme seu e-mail e entre para solicitar acesso.",
+                         "First visit? Select Sign up, verify your email and sign in to request access."))
         if mode == "reset":
             st.caption(t("Solicite o código em Recuperar senha antes de preencher este formulário.","Request the code using Forgot password before completing this form."))
         with st.form("ka_auth_" + mode, clear_on_submit=True, border=False):
@@ -222,6 +225,8 @@ def kinds():
 
 
 def price(cents):
+    if state.get("lang") == "EN":
+        return f"BRL {int(cents)/100:,.2f}"
     return "R$ " + f"{int(cents)/100:,.2f}".replace(",","_").replace(".",",").replace("_",".")
 
 
@@ -379,8 +384,11 @@ def workspace(account):
     with left,st.container(border=True):
         st.subheader(t("Base documental privada","Private document library"))
         st.caption(t("Arquivos são processados temporariamente no servidor Streamlit. Somente trechos extraídos são armazenados na base privada. Conserve os originais.","Files are processed temporarily on the Streamlit server. Only extracted excerpts are stored in the private library. Keep originals."))
-        file=st.file_uploader(t("Documento (até 5 MB)","Document (up to 5 MB)"),type=["pdf","docx","txt","md"],key="ka_upload_"+str(state.get("ka_upload_id",0)))
-        consent=st.checkbox(t("Confirmo que tenho autorização para processar e armazenar os trechos deste documento.","I confirm authorization to process and store excerpts from this document."),key="ka_upload_consent_"+str(state.get("ka_upload_id",0)))
+        consent_key = "ka_upload_consent_"+str(state.get("ka_upload_id",0))
+        def reset_upload_consent():
+            state[consent_key] = False
+        file=st.file_uploader(t("Documento (até 5 MB)","Document (up to 5 MB)"),type=["pdf","docx","txt","md"],key="ka_upload_"+str(state.get("ka_upload_id",0)),on_change=reset_upload_consent)
+        consent=st.checkbox(t("Confirmo que tenho autorização para processar e armazenar os trechos deste documento.","I confirm authorization to process and store excerpts from this document."),disabled=file is None,key=consent_key)
         if st.button(t("Adicionar documento","Add document"),disabled=not(file and consent),width="stretch",type="primary"):
             result=rpc("ka_workspace_add",aid=aid,**extract_document(file))
             if not isinstance(result.get("created"),bool):
@@ -393,7 +401,7 @@ def workspace(account):
         if docs:
             with st.expander(t("Gerenciar documentos","Manage documents")):
                 did=st.selectbox(t("Documento","Document"),list(docs),format_func=docs.get)
-                confirm=st.checkbox(t("Confirmo a remoção dos trechos e do histórico vinculado.","I confirm removal of excerpts and associated history."),key="ka_remove_doc")
+                confirm=st.checkbox(t("Confirmo a remoção dos trechos e do histórico vinculado.","I confirm removal of excerpts and associated history."),key=f"ka_remove_doc_{did}")
                 if st.button(t("Excluir documento","Delete document"),disabled=not confirm):
                     rpc("ka_workspace_delete",aid=aid,did=did)
                     state.pop("ka_result",None)
@@ -401,8 +409,8 @@ def workspace(account):
                     st.rerun()
     with right,st.container(border=True):
         st.subheader(t("Consultar documentos","Search documents"))
-        st.caption(t("Busca semântica no servidor com fallback por palavras-chave e referências verificáveis. Nenhum documento é enviado à IA generativa externa.","Server-side semantic search with keyword fallback and verifiable references. Documents are not sent to external generative AI."))
-        for c,pair in zip(st.columns(3),[("Quais são os temas centrais?","What are the key themes?"),("Resuma os pontos principais.","Summarize the main points."),("Quais riscos são citados?","Which risks are mentioned?")]):
+        st.caption(t("A busca mostra trechos originais e suas fontes. Nenhum documento é enviado à IA generativa externa.","Search returns original excerpts with sources. Documents are not sent to external generative AI."))
+        for c,pair in zip(st.columns(3),[("Quais são os temas centrais?","What are the key themes?"),("Quais são os prazos?","What are the deadlines?"),("Quais riscos são citados?","Which risks are mentioned?")]):
             c.button(t(*pair),on_click=lambda value=t(*pair):state.update(ka_question=value),width="stretch",disabled=not docs)
         question=st.text_area(t("Pergunta","Question"),max_chars=2000,key="ka_question")
         first,second=st.columns([2,1])
@@ -435,7 +443,7 @@ def workspace(account):
                 raise
         if "ka_result" in state:
             by_id={r["chunk_id"]:r for r in records}
-            st.subheader(t("Resposta e fontes","Answer and sources"))
+            st.subheader(t("Trechos e fontes","Excerpts and sources"))
             if not state.get("ka_semantic"):
                 st.caption(t("Busca por palavras-chave.","Keyword search."))
             for i,cid in enumerate(state.ka_result,1):
@@ -450,7 +458,7 @@ def workspace(account):
         with st.expander(t("Histórico individual","Individual history")):
             page=st.number_input(t("Página","Page"),min_value=1,max_value=2001,step=1,key="ka_history_page")
             for item in rpc("ka_workspace_history",aid=aid,page_offset=(page-1)*20):
-                st.write(item["question"])
+                st.text(item["question"])
                 st.caption(item["created_at"]+" · "+item["status"])
                 if item.get("answer"):
                     st.text(item["answer"])
@@ -546,7 +554,7 @@ with bar[0]:
 with bar[1]:
     if state.get("ka_token"):
         st.button(t("Sair","Sign out"),on_click=logout)
-st.html('<div class="hero"><b>PRIME PERFORMANCE DIGITAL</b><h1>AI Knowledge Assistant</h1><span>'+t("Área do cliente","Customer workspace")+"</span></div>")
+st.html('<div class="hero"><b>PRIME PERFORMANCE DIGITAL</b><h1>AI Knowledge Assistant</h1><span>'+t("Pesquise em seus documentos e confira os trechos originais.","Search your documents and review the original excerpts.")+"</span></div>")
 if state.get("ka_notice"):
     level,message=state.pop("ka_notice")
     getattr(st,level)(message)
@@ -566,7 +574,7 @@ else:
         with st.container(border=True):
             st.subheader(t("Minha conta","My account"))
             if account:
-                st.write(account["name"])
+                st.text(account["name"])
                 st.write(status_label(account["status"]))
                 if account.get("access_granted"):
                     st.success(t("Acesso autorizado.","Access authorized."))
@@ -591,4 +599,5 @@ else:
             admin_view(commercial,checkout)
     except (ApiError,ValueError) as exc:
         show_error(exc)
-st.markdown("[Prime Performance Digital](https://primeperformancedigital.com.br/)")
+st.divider()
+st.markdown(t("Uma solução da", "A solution by") + " [Prime Performance Digital](https://primeperformancedigital.com.br/)")

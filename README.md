@@ -1,6 +1,18 @@
 # 🧠 AI Knowledge Assistant
 
-> **RAG-based AI assistant for semantic document search, contextual Q&A and persistent knowledge management using FAISS, embeddings and Google Gemini.**
+[Acessar a aplicação · Open the app](https://prime-knowledge-assistant.streamlit.app/)
+
+## Área do cliente · Streamlit
+
+Selecione **Cadastrar**, confirme o e-mail e entre para solicitar acesso. Com a conta autorizada, envie um PDF, DOCX, TXT ou MD de até 5 MB por vez. Confirme a autorização para armazenar os trechos. Guarde os arquivos originais.
+
+A busca semântica usa MiniLM e FAISS no servidor, com busca por palavras-chave se o modelo estiver indisponível. A biblioteca armazena trechos e a conta mantém um histórico de consultas. Sair da conta preserva esses dados. A consulta comercial exibe fontes sem enviar documentos ao Gemini.
+
+**English** — Select **EN**, sign up, verify your email and sign in to request access. Once authorized, add one PDF, DOCX, TXT or MD file at a time (up to 5 MB). Keep the originals. Extracted excerpts and search history persist after sign-out. Search returns source excerpts without sending documents to Gemini.
+
+## Google Colab · Gradio
+
+The following screenshots and Gemini setup instructions apply to the separate notebook edition.
 
 ![Python](docs/badges/badge-8177cdea42504dfba416.svg)
 ![Gemini](docs/badges/badge-fb89b90403fdb7b4976c.svg)
@@ -10,19 +22,6 @@
 ![Google Drive](docs/badges/badge-a0031782e37c0cc6e1b2.svg)
 
 [Ver a interface em português](#interface-principal) · [Exemplo com fontes](#exemplo-de-consulta-e-resposta)
-
-## Streamlit Community Cloud
-
-[Configurar a publicação no Streamlit](https://share.streamlit.io/deploy?repository=MCLG1661%2FChallenge-ONE-AI-Tech-Builder-AI-Knowledge-Assitant&branch=main&mainModule=streamlit_app.py)
-
-Selecione a branch `main`, o arquivo `streamlit_app.py` e Python 3.11 ou 3.12. Em **Advanced settings → Secrets**, defina `APP_PASSWORD` com uma senha exclusiva de pelo menos 16 caracteres, no formato TOML. O acesso fica bloqueado até a configuração. Nunca salve os valores no GitHub.
-
-- A busca multilíngue usa o modelo MiniLM quantizado em CPU e FAISS. Se a carga do modelo falhar, o aplicativo sinaliza a busca por palavras-chave.
-- Para gerar respostas, configure opcionalmente `ALURA_AGENTE_API_KEY` em Secrets. O Gemini recebe apenas a pergunta e até cinco trechos após seleção explícita. Verifique a cota e o faturamento antes de habilitar a chave.
-- Envie até cinco arquivos por vez de até 5 MB cada. O limite da sessão é de 180 trechos. O conteúdo fica em memória e pode ser perdido ao recarregar a página. Para persistência em Meu Drive, use a edição Colab.
-- Use documentos autorizados. A senha é compartilhada entre convidados e cada sessão tem sua própria biblioteca.
-
-**English** — Select EN, enter the application password and upload PDF, DOCX, TXT or Markdown documents. Search returns original excerpts. Gemini is optional and requires confirmation per question. Sign out to clear your session.
 
 ## English Overview
 
