@@ -154,7 +154,7 @@ async function billingAction(action){
  try{result=await res.json()}catch{if(action==='setup')throw Error('setup_response_'+res.status);throw Error('payment')}
  if(!res.ok){
   if(result.error==='knowledge_webhook_not_unique')throw Error('knowledge_webhook_not_unique');
-  if(action==='setup'&&/^setup_(KA_PRODUCTION_ENABLED|KA_ASAAS_PRODUCTION_AUTHORIZED|KA_SUPABASE_PUBLISHABLE_KEY|KA_ASAAS_PRODUCTION_API_KEY|auth_token|auth_release|auth_admin|config|list_webhooks|update_webhook|verify_webhook|register_webhook)(_[45][0-9]{2})?$/.test(result.error||''))throw Error(result.error);
+  if(action==='setup'&&/^setup_(KA_PRODUCTION_ENABLED|KA_ASAAS_PRODUCTION_AUTHORIZED|KA_SUPABASE_PUBLISHABLE_KEY|KA_ASAAS_PRODUCTION_API_KEY|auth_token|auth_release|auth_admin|config|list_webhooks|claim_webhook|create_webhook|webhook_creation_pending|update_webhook|verify_webhook|register_webhook)(_[45][0-9]{2})?$/.test(result.error||''))throw Error(result.error);
   if(action==='setup')throw Error('setup_response_'+res.status);
   throw Error('payment')
  }

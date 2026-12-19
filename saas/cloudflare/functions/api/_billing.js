@@ -33,10 +33,14 @@ export function bodyToken(req){const token=(req.headers.get('Authorization')||''
 export async function readBody(req,max=8192){if(Number(req.headers.get('Content-Length'))>max)throw Error('size');const raw=await req.text();if(raw.length>max)throw Error('size');return JSON.parse(raw)}
 export function isKnowledgeWebhook(w){return safeId(w?.id)&&typeof w?.name==='string'&&/knowledge/i.test(w.name)&&!/careercompass/i.test(w.name)&&typeof w.url==='string'&&!w.url.includes('rjnpswhsifldahkrkngv')&&!/careercompass/i.test(w.url)}
 export async function ownHook(c){
- const found=[];let offset=0;
- for(let page=0;page<5;page++){const x=await provider(c,'/webhooks?limit=100&offset='+offset);if(!Array.isArray(x.data))throw Error('provider');found.push(...x.data.filter(isKnowledgeWebhook));if(!x.hasMore)break;offset+=x.data.length;if(!x.data.length||page===4)throw Error('pagination')}
- if(found.length!==1)throw Error('knowledge_webhook_not_unique');
- return found[0];
+ const all=[];let offset=0,complete=false;
+ for(let page=0;page<5;page++){const x=await provider(c,'/webhooks?limit=100&offset='+offset);if(!Array.isArray(x.data)||typeof x.hasMore!=='boolean')throw Error('provider');all.push(...x.data);if(!x.hasMore){complete=true;break}offset+=x.data.length;if(!x.data.length||page===4)throw Error('pagination')}
+ if(!complete)throw Error('pagination');
+ const found=all.filter(isKnowledgeWebhook);
+ if(found.length===1)return found[0];
+ // Only create when absence is certain; another recognized project is not a candidate.
+ if(found.length===0&&(all.length===0||(all.length===1&&safeId(all[0]?.id)&&/careercompass/i.test(all[0]?.name||'')&&typeof all[0]?.url==='string'&&(all[0].url.includes('rjnpswhsifldahkrkngv')||/careercompass/i.test(all[0].url)))))return null;
+ throw Error('knowledge_webhook_not_unique');
 }
 export function checkoutPayload(id,cents,clock=new Date()){
  if(!uuid(id)||!Number.isInteger(cents)||cents<=0)throw Error('invalid');

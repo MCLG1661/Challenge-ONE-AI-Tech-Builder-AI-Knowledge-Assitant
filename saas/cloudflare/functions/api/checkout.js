@@ -1,5 +1,6 @@
 import {SITE,HOOK,config,digest,events,rpc,operation,provider,bodyToken,readBody,ownHook,checkoutPayload,checkoutUrl,safeId,reply} from './_billing.js';
 import {PROJECT_KEY} from '../../src/config.js';
+import {uuid,validEmail} from '../../src/core.js';
 export async function onRequestPost({request,env}){
  let adminSetup=false,step='request',action;
  try{
@@ -17,11 +18,30 @@ export async function onRequestPost({request,env}){
    if(env.KA_SUPABASE_PUBLISHABLE_KEY!==PROJECT_KEY)return reply({error:'setup_KA_SUPABASE_PUBLISHABLE_KEY'},422);
    if(typeof env.KA_ASAAS_PRODUCTION_API_KEY!=='string'||!env.KA_ASAAS_PRODUCTION_API_KEY.startsWith('$aact_prod_')||env.KA_ASAAS_PRODUCTION_API_KEY.length<20)return reply({error:'setup_KA_ASAAS_PRODUCTION_API_KEY'},422);
    step='config';const c=await config(env);
-   // Update exactly one existing Knowledge webhook, never create another.
    step='list_webhooks';const w=await ownHook(c);
-   step='update_webhook';const updated=await provider(c,'/webhooks/'+encodeURIComponent(w.id),'PUT',{url:HOOK,enabled:true,authToken:c.hook,events,sendType:'SEQUENTIALLY',interrupted:false});
-   step='verify_webhook';if(updated.id!==w.id||updated.url!==HOOK||updated.enabled!==true)throw Error('webhook');
-   step='register_webhook';if(await rpc(c,token,'ka_checkout_configure',{digest_hex:await digest(c.proof),hook:w.id})!==true)throw Error('database');
+   const settings={url:HOOK,enabled:true,authToken:c.hook,events,sendType:'SEQUENTIALLY',interrupted:false};
+   let hookId;
+   if(w){
+    hookId=w.id;
+    step='update_webhook';await provider(c,'/webhooks/'+encodeURIComponent(hookId),'PUT',settings);
+   }else{
+    // A durable reservation prevents duplicate creation across tabs or ambiguous provider failures.
+    step='claim_webhook';const hold=await rpc(c,token,'ka_webhook_provision_reservation',{action:'claim'});
+    if(!hold.claimed)return reply({error:'setup_webhook_creation_pending'},422);
+    if(!uuid(hold.id)||!validEmail(hold.email))throw Error('reservation');
+    step='create_webhook';let created;
+    try{created=await provider(c,'/webhooks','POST',{...settings,name:'Prime Knowledge Assistant Produção',email:hold.email,apiVersion:3})}
+    catch(e){
+     // Only definitive request rejections release the reservation. Uncertain results never retry blindly.
+     if([400,401,403,422].includes(e.status))await rpc(c,token,'ka_webhook_provision_reservation',{action:'release',claim:hold.id});
+     throw e;
+    }
+    if(!safeId(created?.id))throw Error('webhook');
+    hookId=created.id;
+   }
+   step='verify_webhook';const verified=await provider(c,'/webhooks/'+encodeURIComponent(hookId));
+   if(verified.id!==hookId||verified.url!==HOOK||verified.enabled!==true)throw Error('webhook');
+   step='register_webhook';if(await rpc(c,token,'ka_checkout_configure',{digest_hex:await digest(c.proof),hook:hookId})!==true)throw Error('database');
    return reply({ready:true});
   }
   const c=await config(env);
