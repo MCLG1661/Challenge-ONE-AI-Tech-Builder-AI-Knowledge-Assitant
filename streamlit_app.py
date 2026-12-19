@@ -125,7 +125,7 @@ def error_text(error):
         return t("Confira os dados, permissões e limites.", "Check the details, permissions and limits.")
     if error.status == 429:
         return t("Limite de tentativas atingido. Aguarde antes de tentar novamente.", "Too many attempts. Wait before trying again.")
-    if error.code in ("otp_expired", "mfa_verification_failed", "mfa_challenge_expired", "mfa_verification_rejected"):
+    if error.code == "otp_expired":
         return t("Código inválido ou vencido. Use o código atual.", "Invalid or expired code. Use the current code.")
     if error.code == "same_password":
         return t("Esta já é a senha atual.", "This is already your current password.")
@@ -150,57 +150,12 @@ def valid_email(value):
     return len(value) <= 254 and bool(re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value))
 
 
-def verified_factors(user):
-    return [f for f in user.get("factors", []) if f.get("factor_type") == "totp" and f.get("status") == "verified" and is_uuid(f.get("id"))]
-
-
-def set_mode(mode):
-    state.ka_auth_mode = mode
-    state.pop("ka_recovery", None)
-
-
-def recovery_view():
-    recovery = state.ka_recovery
-    st.subheader(t("Confirme a recuperação", "Confirm recovery"))
-    st.info(t("O código do e-mail foi validado. Esta conta já possui um autenticador registrado; o Supabase exige sua confirmação para redefinir a senha.", "The email code has been verified. This account already has an enrolled authenticator; Supabase requires verification before changing the password."))
-    with st.form("ka_recovery_confirm", clear_on_submit=True):
-        factor = st.selectbox(t("Autenticador", "Authenticator"), recovery["factors"], format_func=lambda f: f.get("friendly_name") or t("Autenticador registrado", "Registered authenticator"))
-        code = st.text_input(t("Código de seis dígitos", "Six-digit code"), max_chars=6)
-        password = st.text_input(t("Nova senha (mín. 12 caracteres)", "New password (min. 12 characters)"), type="password", max_chars=128)
-        confirm = st.text_input(t("Confirmar senha", "Confirm password"), type="password", max_chars=128)
-        submitted = st.form_submit_button(t("Alterar senha", "Change password"), type="primary")
-    if submitted:
-        try:
-            if not re.fullmatch(r"[0-9]{6}", code) or not 12 <= len(password) <= 128 or password != confirm:
-                raise ValueError()
-            token = recovery["token"]
-            if not recovery.get("elevated"):
-                base = "/auth/v1/factors/" + factor["id"]
-                c = call(base + "/challenge", {}, token)
-                if not is_uuid(c.get("id")):
-                    raise ValueError()
-                r = call(base + "/verify", {"challenge_id": c["id"], "code": code}, token)
-                if not jwt(r.get("access_token")):
-                    raise ValueError()
-                token = recovery["token"] = r["access_token"]
-                recovery["elevated"] = True
-            call("/auth/v1/user", {"password": password}, token, "PUT")
-            logout_token(token)
-            set_mode("login")
-            report(t("Senha atualizada. Entre novamente.", "Password updated. Sign in again."))
-            st.rerun()
-        except (ApiError, ValueError) as exc:
-            show_error(exc)
-    if st.button(t("Cancelar recuperação", "Cancel recovery")):
-        logout_token(recovery["token"])
-        set_mode("recovery")
-        st.rerun()
-
-
 def auth_view():
-    if state.get("ka_recovery"):
-        recovery_view()
-        return
+    # End any recovery session started by the former authenticator flow.
+    prior_recovery = state.pop("ka_recovery", None)
+    if prior_recovery:
+        logout_token(prior_recovery.get("token"))
+        state.ka_next_auth_mode = "recovery"
     modes = {"login":t("Entrar","Sign in"),"signup":t("Cadastrar","Sign up"),"verify":t("Confirmar e-mail","Verify email"),"recovery":t("Recuperar senha","Forgot password"),"reset":t("Redefinir senha","Reset password")}
     requested_mode=state.pop("ka_next_auth_mode",None)
     if requested_mode in modes:
@@ -245,19 +200,11 @@ def auth_view():
                     token = data.get("access_token")
                     if not jwt(token):
                         raise ApiError(401)
-                    retained = False
                     try:
                         if mode=="reset":
-                            u = call("/auth/v1/user", token=token, method="GET")
-                            factors = verified_factors(u)
-                            if factors:
-                                state.ka_recovery = {"token":token,"factors":factors}
-                                retained = True
-                                st.rerun()
                             call("/auth/v1/user", {"password":pw}, token, "PUT")
                     finally:
-                        if not retained:
-                            logout_token(token)
+                        logout_token(token)
                     report(t("Senha atualizada. Entre novamente.","Password updated. Sign in again.") if mode=="reset" else t("E-mail confirmado. Entre agora.","Email verified. Sign in now."))
                     state.ka_next_auth_mode="login"
                 st.rerun()
